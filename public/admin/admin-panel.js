@@ -267,7 +267,7 @@ async function renderOverview() {
   await renderTopArticles(card);
 }
 
-/* Article views (supabase/003_article_views.sql, readable by anyone) and titles
+/* Article views (supabase/003–005_article_views*.sql, readable by admins only) and titles
    from the site's Russian blog feed; a slug stands in for a missing title. */
 async function renderTopArticles(card) {
   const box = $('#top-articles');

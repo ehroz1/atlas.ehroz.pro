@@ -600,7 +600,6 @@ export const ru: Record<UIKey, string> = {
   'article.more': 'Ещё статьи',
   'article.all': 'Все статьи',
   'article.minutes': '{n} мин чтения',
-  'article.views': '{n} просмотр|{n} просмотра|{n} просмотров|{n} просмотра',
   'article.toc': 'Содержание',
   'article.share': 'Поделиться',
   'article.copy': 'Скопировать ссылку',
