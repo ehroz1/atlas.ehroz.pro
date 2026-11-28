@@ -67,7 +67,6 @@ const meta = (a: Article) => ({ date: formatDate(a.published, lang), iso: iso(a.
             <p class="t-secondary">{lead.entry[lang].data.description}</p>
             <p class="post-card__meta t-meta">
               {AUTHOR.name} · <time datetime={meta(lead).iso}>{meta(lead).date}</time> · {meta(lead).minutes}
-              <span data-views={lead.slug} data-label={t('article.views')} hidden> · <span data-views-text></span></span>
             </p>
           </div>
         </article>
@@ -85,7 +84,6 @@ const meta = (a: Article) => ({ date: formatDate(a.published, lang), iso: iso(a.
               <p class="post-card__desc t-secondary t-small">{a.entry[lang].data.description}</p>
               <p class="post-card__meta t-meta">
                 <time datetime={meta(a).iso}>{meta(a).date}</time> · {meta(a).minutes}
-                <span data-views={a.slug} data-label={t('article.views')} hidden> · <span data-views-text></span></span>
               </p>
             </li>
           ))}
@@ -96,9 +94,6 @@ const meta = (a: Article) => ({ date: formatDate(a.published, lang), iso: iso(a.
 </Base>
 
 <script>
-  import { showViews } from '~/scripts/views';
-  showViews();
-
   // topic filter: hides the articles outside the chosen topic
   const bar = document.querySelector<HTMLElement>('[data-blog-filter]');
   if (bar) {

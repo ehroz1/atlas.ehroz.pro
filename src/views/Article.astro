@@ -103,7 +103,6 @@ const extraNodes = [
             <time datetime={iso(article.published)}>{formatDate(article.published, lang)}</time>
             {changed && <span>{t('article.updated')} <time datetime={iso(article.updated)}>{formatDate(article.updated, lang)}</time></span>}
             <span>{t('article.minutes', { n: article.minutes[lang] })}</span>
-            <span data-views={article.slug} data-label={t('article.views')} hidden><span data-views-text></span></span>
           </span>
         </div>
       </header>

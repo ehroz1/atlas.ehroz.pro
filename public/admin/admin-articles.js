@@ -109,18 +109,12 @@ async function loadArticles() {
   art.list.sort((a, b) => String(b.md.ru?.data.published ?? b.md.en?.data.published ?? '').localeCompare(String(a.md.ru?.data.published ?? a.md.en?.data.published ?? '')));
 }
 
-/* View counts from Supabase (supabase/003 + 004_article_views*.sql): the table
-   is readable by anyone, so no admin sign-in is needed. select=* also works
-   before 004 added views_ru / views_en. null = unavailable. */
+/* View counts from Supabase (supabase/003–005_article_views*.sql). Only an
+   admin can read them, so this uses the site sign-in (db() from admin-panel.js).
+   null = not signed in as admin, or the table isn't there. */
 async function loadViews() {
-  try {
-    const res = await fetch(`${SB}/rest/v1/article_views?select=*`, {
-      headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` },
-      cache: 'no-store',
-    });
-    if (!res.ok) return null;
-    return new Map((await res.json()).map((r) => [r.slug, r]));
-  } catch { return null; }
+  try { return new Map((await db('/rest/v1/article_views?select=*')).map((r) => [r.slug, r])); }
+  catch { return null; }
 }
 const viewsOf = (a) => Number(art.views?.get(a.slug)?.views ?? 0);
 const byLang = (r) => (r && 'views_ru' in r ? ` · RU ${new Intl.NumberFormat('ru').format(r.views_ru)} · EN ${new Intl.NumberFormat('ru').format(r.views_en)}` : '');
@@ -158,7 +152,7 @@ function drawArticleList() {
   const total = art.list.reduce((n, a) => n + viewsOf(a), 0);
   const sum = (k) => art.list.reduce((n, a) => n + Number(art.views?.get(a.slug)?.[k] ?? 0), 0);
   const hasLang = art.views && [...art.views.values()].some((r) => 'views_ru' in r);
-  $('#art-count').textContent = `Статей: ${art.list.length}` + (art.views ? ` · всего ${fmtViews(total)}` + (hasLang ? byLang({ views_ru: sum('views_ru'), views_en: sum('views_en') }) : '') : art.views === null ? ' · просмотры недоступны' : '');
+  $('#art-count').textContent = `Статей: ${art.list.length}` + (art.views ? ` · всего ${fmtViews(total)}` + (hasLang ? byLang({ views_ru: sum('views_ru'), views_en: sum('views_en') }) : '') : art.views === null ? ' · просмотры видны после входа на сайте админом' : '');
   const list = art.sort === 'views' && art.views ? [...art.list].sort((a, b) => viewsOf(b) - viewsOf(a)) : art.list;
   $('#art-rows').replaceChildren(...list.map((a) => {
     const d = a.md.ru?.data ?? a.md.en?.data ?? {};

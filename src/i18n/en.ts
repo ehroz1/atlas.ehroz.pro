@@ -600,7 +600,6 @@ export const en = {
   'article.more': 'More articles',
   'article.all': 'All articles',
   'article.minutes': '{n} min read',
-  'article.views': '{n} view|{n} views',
   'article.toc': 'Contents',
   'article.share': 'Share',
   'article.copy': 'Copy link',
