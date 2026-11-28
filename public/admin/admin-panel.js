@@ -264,6 +264,33 @@ async function renderOverview() {
     card('Опубликованных комментариев', s.comments_approved, 'comments'),
   );
   $('#stats-note').textContent = `Вы вошли как ${panel.admin.email}.`;
+  await renderTopArticles(card);
+}
+
+/* Article views (supabase/003_article_views.sql, readable by anyone) and titles
+   from the site's Russian blog feed; a slug stands in for a missing title. */
+async function renderTopArticles(card) {
+  const box = $('#top-articles');
+  let rows;
+  try { rows = await db('/rest/v1/article_views?select=slug,views&order=views.desc'); } catch { box.hidden = true; return; }
+  const titles = new Map();
+  try {
+    const xml = new DOMParser().parseFromString(await (await fetch(`${SITE}ru/blog/rss.xml`, { cache: 'no-store' })).text(), 'text/xml');
+    for (const it of xml.querySelectorAll('item')) {
+      const slug = /\/blog\/([^/]+)\/?$/.exec(it.querySelector('link')?.textContent ?? '')?.[1];
+      if (slug) titles.set(slug, it.querySelector('title')?.textContent ?? slug);
+    }
+  } catch {}
+  const total = rows.reduce((n, r) => n + Number(r.views), 0);
+  const nf = new Intl.NumberFormat('ru');
+  $('#stats').append(card('Просмотров статей', nf.format(total), 'articles'));
+  box.hidden = !rows.length;
+  $('#top-articles-rows').replaceChildren(...rows.slice(0, 10).map((r) =>
+    el('div', { class: 'row row--plain' },
+      el('div', { class: 'main' },
+        el('a', { class: 'name', href: `${SITE}ru/blog/${r.slug}/`, target: '_blank', rel: 'noopener' }, titles.get(r.slug) ?? r.slug),
+        el('div', { class: 'sub' }, r.slug)),
+      el('div', { class: 'tags' }, el('span', { class: 'badge' }, nf.format(Number(r.views)))))));
 }
 
 /* ---------- submissions ---------- */
