@@ -11,7 +11,7 @@ updated: 2026-11-29
 trendSource: "Google Trends, Kazakhstan, 12 months: College student +300%, job vacancy +70%"
 sources: ["https://education.github.com/pack", "https://www.figma.com/education/students/", "https://help.figma.com/hc/en-us/articles/360041061214", "https://www.notion.com/help/notion-for-education", "https://www.notion.com/students"]
 cover: "./cover.jpg"
-coverAlt: "A risograph-style collage: a laptop with code, notebook pages with a checklist, a paper graduation cap and a cursor on black with green accents"
+coverAlt: "A risograph-style collage: a laptop with code, a notebook page with a checklist, a graduation cap, a stack of books and a cursor on black with green accents"
 ---
 
 Three tools most people pay for every month are free for students: [Figma](/tool/figma/), [Notion](/tool/notion/) and [GitHub](/tool/github/) with its Student Developer Pack. All you need is a school email or proof of enrolment. They come first below, followed by tools that are free anyway: for lectures, coursework and first paid projects.

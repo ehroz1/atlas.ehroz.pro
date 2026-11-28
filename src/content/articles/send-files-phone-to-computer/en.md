@@ -11,7 +11,7 @@ updated: 2026-11-29
 trendSource: "Google Trends, Kazakhstan, 12 months: WhatsApp Web among the top queries, Telegram Web +40%"
 sources: ["https://github.com/schlagmichdoch/PairDrop", "https://github.com/localsend/localsend", "https://support.google.com/android/answer/13801258", "https://www.android.com/quick-share/with-windows-pc/", "https://telegram.org/blog/700-million-and-premium"]
 cover: "./cover.jpg"
-coverAlt: "A risograph-style collage: a phone and a laptop cut from cream paper with a paper plane carrying a folder and a photo between them, blue Wi-Fi waves on black"
+coverAlt: "A risograph-style collage: a phone and a laptop with a paper plane carrying a folder and a photo between them, blue Wi-Fi waves on black"
 ---
 
 A QR scanner on the laptop screen, the phone in your hand, "Connecting…", all to send yourself one photo of a passport. That's how a lot of people use WhatsApp Web, and search data shows it: in Kazakhstan, WhatsApp Web is among the most searched queries of the past year.

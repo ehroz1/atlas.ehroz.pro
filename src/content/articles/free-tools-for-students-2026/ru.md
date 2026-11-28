@@ -11,7 +11,7 @@ updated: 2026-11-29
 trendSource: "Google Trends, Казахстан, 12 мес.: «College student» +300%, «билим класс» +30%, «job vacancy» +70%"
 sources: ["https://education.github.com/pack", "https://www.figma.com/education/students/", "https://help.figma.com/hc/en-us/articles/360041061214", "https://www.notion.com/help/notion-for-education", "https://www.notion.com/students"]
 cover: "./cover.jpg"
-coverAlt: "Коллаж в стиле ризографии: ноутбук с кодом, тетрадные листы со списком дел, бумажная шапочка выпускника и курсор на чёрном фоне с зелёными акцентами"
+coverAlt: "Коллаж в стиле ризографии: ноутбук с кодом, тетрадный лист со списком, шапочка выпускника, стопка книг и курсор на чёрном фоне с зелёными акцентами"
 ---
 
 Три сервиса, за которые обычный пользователь платит каждый месяц, студенту отдают бесплатно: [Figma](/tool/figma/), [Notion](/tool/notion/) и [GitHub](/tool/github/) с его студенческим пакетом. Нужна только почта вуза или справка об обучении. Ниже они по порядку, а за ними сервисы, которые бесплатны и так: для лекций, курсовых и первых заказов.

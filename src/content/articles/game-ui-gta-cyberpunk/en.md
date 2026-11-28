@@ -11,7 +11,7 @@ updated: 2026-11-29
 trendSource: "Google Trends, Kazakhstan, 7 days: cyberpunk 2 +1000%, rockstar games gta vi +600%"
 sources: ["https://www.rockstargames.com/newswire/article/ak3ak31a49a221/grand-theft-auto-vi-is-now-set-to-launch-november-19-2026", "https://kotaku.com/fans-online-are-debating-if-gta-6s-ui-is-too-simple-and-boring-looks-undercooked-2000729307", "https://freeyork.org/design/gta-6-pricedown-font/", "https://interfaceingame.com/games/cyberpunk-2077/", "https://www.gameshub.com/news/article/cyberpunk-2-team-grows-cdpr-parallel-development-2932836/"]
 cover: "./cover.jpg"
-coverAlt: "A risograph-style collage of a game interface taken apart: a round minimap, a weapon wheel made of rectangles, a health bar and a glitchy reticle on black with coral accents"
+coverAlt: "A risograph-style collage: a city minimap, a weapon wheel of cards, a health bar, a glitchy reticle and a game pad cross on black with coral accents"
 ---
 
 On 27 August 2026 Rockstar showed almost half an hour of GTA VI gameplay, and by the next day the argument wasn't about graphics but about the interface. The weapon wheel was called "circular, but made up of rectangles", the health and focus bars ugly, the whole HUD "undercooked". Nearly everyone liked the minimap.

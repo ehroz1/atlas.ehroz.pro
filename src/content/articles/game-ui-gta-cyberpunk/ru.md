@@ -11,7 +11,7 @@ updated: 2026-11-29
 trendSource: "Google Trends, Казахстан, 7 дней: «cyberpunk 2» +1000%, «rockstar games gta vi» +600%"
 sources: ["https://www.rockstargames.com/newswire/article/ak3ak31a49a221/grand-theft-auto-vi-is-now-set-to-launch-november-19-2026", "https://kotaku.com/fans-online-are-debating-if-gta-6s-ui-is-too-simple-and-boring-looks-undercooked-2000729307", "https://freeyork.org/design/gta-6-pricedown-font/", "https://interfaceingame.com/games/cyberpunk-2077/", "https://www.gameshub.com/news/article/cyberpunk-2-team-grows-cdpr-parallel-development-2932836/"]
 cover: "./cover.jpg"
-coverAlt: "Коллаж в стиле ризографии: разобранный игровой интерфейс — круглая мини-карта, колесо оружия из прямоугольников, полоска здоровья и глитч-прицел на чёрном фоне с коралловыми акцентами"
+coverAlt: "Коллаж в стиле ризографии: мини-карта города, колесо оружия из карточек, полоска здоровья, глитч-прицел и крестовина геймпада на чёрном фоне с коралловыми акцентами"
 ---
 
 27 августа 2026 года Rockstar показала почти получасовой геймплей GTA VI, и на следующий день спорили уже не о графике, а об интерфейсе. Колесо оружия назвали «круглым, но собранным из прямоугольников», полоски здоровья и фокуса — некрасивыми, весь HUD — «недоделанным». Мини-карту при этом хвалили почти все.
