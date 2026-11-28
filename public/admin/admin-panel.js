@@ -109,23 +109,28 @@ function replyForm(r) {
   const pick = el('select', { 'aria-label': 'Шаблон' },
     el('option', { value: '' }, 'Шаблон: свой текст'),
     ...Object.entries(REPLY_TEMPLATES).map(([k, v]) => el('option', { value: k }, v.label)));
-  pick.onchange = () => {
-    const t = REPLY_TEMPLATES[pick.value]?.[r.lang === 'en' ? 'en' : 'ru'];
+  const langSel = el('select', { 'aria-label': 'Язык письма' },
+    el('option', { value: 'ru' }, 'Язык: русский'), el('option', { value: 'en' }, 'Language: English'));
+  langSel.value = r.lang === 'en' ? 'en' : 'ru';
+  const applyTpl = () => {
+    const t = REPLY_TEMPLATES[pick.value]?.[langSel.value];
     if (!t) return;
     subject.value = fillTpl(t.subject, r);
     text.value = fillTpl(t.text, r);
     btnText.value = t.button || '';
     btnUrl.value = t.button ? location.origin + SITE : '';
   };
+  pick.onchange = applyTpl;
+  langSel.onchange = applyTpl;
   const note = el('span', { class: 'muted' }, 'От: hello@ehroz.pro · Кому: ' + r.email);
   const send = el('button', { class: 'btn', type: 'button' }, 'Отправить');
-  const form = el('div', { class: 'reply', hidden: true }, pick, subject, text, btnText, btnUrl,
+  const form = el('div', { class: 'reply', hidden: true }, el('div', { class: 'reply__row' }, pick, langSel), subject, text, btnText, btnUrl,
     el('div', { class: 'actions' }, send, note));
   send.onclick = async () => {
     if (!text.value.trim()) { text.focus(); return; }
     busy(send, true);
     try {
-      await sendReply({ to: r.email, subject: subject.value, text: text.value, quote: `${r.lang === 'en' ? 'Your submission' : 'Ваша заявка'}: ${r.url}\n${r.why || ''}`.trim(), buttonText: btnText.value, buttonUrl: btnUrl.value, lang: r.lang });
+      await sendReply({ to: r.email, subject: subject.value, text: text.value, quote: `${langSel.value === 'en' ? 'Your submission' : 'Ваша заявка'}: ${r.url}\n${r.why || ''}`.trim(), buttonText: btnText.value, buttonUrl: btnUrl.value, lang: langSel.value });
       note.textContent = 'Отправлено ✓';
       text.value = ''; pick.value = '';
     } catch (e) { fail(e); } finally { busy(send, false); }

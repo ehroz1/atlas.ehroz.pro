@@ -322,3 +322,4 @@ a.stat[href]:hover { border-color: var(--c-line-strong); background: var(--c-fil
 .reply { display: grid; gap: var(--s-2); margin-top: var(--s-3); }
 .reply[hidden] { display: none; }
 .reply input, .reply textarea, .reply select { width: 100%; font: inherit; padding: var(--s-2) var(--s-3); border: 1px solid var(--c-line); border-radius: var(--r-xs); background: var(--c-surface); color: inherit; }
+.reply__row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); }
