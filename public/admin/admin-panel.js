@@ -98,6 +98,11 @@ const REPLY_TEMPLATES = {
       text: 'Hi!\n\nThanks for submitting {name}. To make a decision we need a bit more information:\n\n— What is the product and who is it for?\n— How is it different from similar tools?\n— Is there a free version or a demo?\n\nJust reply to this email and we will pick it up from there.' },
   },
 };
+/** Paid options, appended to every template. */
+const PROMO = {
+  ru: 'Кстати, у Atlas есть платные форматы сотрудничества:\n— нативная статья о вашем продукте на сайте;\n— платное размещение с пометкой «Реклама»;\n— добавление вашего продукта в рассылки сайта.\n\nЕсли интересно, ответьте на это письмо, и мы пришлём условия.',
+  en: 'By the way, Atlas also offers paid options:\n— a native article about your product on the site;\n— paid placement, clearly marked as "Advertisement";\n— featuring your product in the site\'s newsletters.\n\nIf you are interested, just reply to this email and we will send the details.',
+};
 const fillTpl = (str, r) => str.replaceAll('{name}', r.name).replaceAll('{site}', domainOf(r.url));
 
 /** Inline reply form under a submission. */
@@ -116,7 +121,7 @@ function replyForm(r) {
     const t = REPLY_TEMPLATES[pick.value]?.[langSel.value];
     if (!t) return;
     subject.value = fillTpl(t.subject, r);
-    text.value = fillTpl(t.text, r);
+    text.value = fillTpl(t.text, r) + '\n\n' + PROMO[langSel.value];
     btnText.value = t.button || '';
     btnUrl.value = t.button ? location.origin + SITE : '';
   };
