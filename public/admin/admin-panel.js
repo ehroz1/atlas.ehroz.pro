@@ -62,13 +62,13 @@ async function db(path, { method = 'GET', body, prefer } = {}) {
 const rpc = (name, args = {}) => db(`/rest/v1/rpc/${name}`, { method: 'POST', body: args });
 
 /** Sends a letter from hello@ehroz.pro through the send-reply edge function. */
-async function sendReply({ to, subject, text }) {
+async function sendReply({ to, subject, text, quote }) {
   const s = await session();
   if (!s) throw new Error('Нет входа');
   const res = await fetch(`${SB}/functions/v1/send-reply`, {
     method: 'POST',
     headers: { apikey: SB_KEY, Authorization: `Bearer ${s.access_token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ to, subject, text }),
+    body: JSON.stringify({ to, subject, text, quote }),
   });
   const j = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(j.error || String(res.status));
@@ -86,7 +86,7 @@ function replyForm(r) {
     if (!text.value.trim()) { text.focus(); return; }
     busy(send, true);
     try {
-      await sendReply({ to: r.email, subject: subject.value, text: text.value });
+      await sendReply({ to: r.email, subject: subject.value, text: text.value, quote: `Ваша заявка: ${r.url}\n${r.why || ''}`.trim() });
       note.textContent = 'Отправлено ✓';
       text.value = '';
     } catch (e) { fail(e); } finally { busy(send, false); }
