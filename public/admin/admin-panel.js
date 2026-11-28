@@ -62,17 +62,43 @@ async function db(path, { method = 'GET', body, prefer } = {}) {
 const rpc = (name, args = {}) => db(`/rest/v1/rpc/${name}`, { method: 'POST', body: args });
 
 /** Sends a letter from hello@ehroz.pro through the send-reply edge function. */
-async function sendReply({ to, subject, text, quote, buttonText, buttonUrl }) {
+async function sendReply({ to, subject, text, quote, buttonText, buttonUrl, lang }) {
   const s = await session();
   if (!s) throw new Error('Нет входа');
   const res = await fetch(`${SB}/functions/v1/send-reply`, {
     method: 'POST',
     headers: { apikey: SB_KEY, Authorization: `Bearer ${s.access_token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ to, subject, text, quote, buttonText, buttonUrl }),
+    body: JSON.stringify({ to, subject, text, quote, buttonText, buttonUrl, lang }),
   });
   const j = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(j.error || String(res.status));
 }
+
+/** Reply templates. {name} = site name, {site} = its domain. Language follows the submission's lang. */
+const REPLY_TEMPLATES = {
+  approved: {
+    label: 'Одобрение',
+    ru: { subject: 'Atlas: {name} добавлен в каталог', button: 'Открыть Atlas',
+      text: 'Здравствуйте!\n\nСпасибо, что прислали {name}. Мы посмотрели и добавили сайт в каталог Atlas. Он появится на сайте в ближайшее время.\n\nЕсли хотите поправить описание или прислать скриншот получше, просто ответьте на это письмо.\n\nСпасибо, что помогаете делать каталог лучше!' },
+    en: { subject: 'Atlas: {name} is in the catalog', button: 'Open Atlas',
+      text: 'Hi!\n\nThanks for sending {name}. We took a look and added it to the Atlas catalog. It will appear on the site shortly.\n\nIf you would like to fix the description or send a better screenshot, just reply to this email.\n\nThanks for helping us make the catalog better!' },
+  },
+  rejected: {
+    label: 'Отказ',
+    ru: { subject: 'Atlas: ответ по заявке {name}',
+      text: 'Здравствуйте!\n\nСпасибо, что прислали {name}. Мы внимательно посмотрели, но сейчас не готовы добавить сайт в каталог: он не подходит под наши правила отбора.\n\nЭто не оценка вашей работы. В каталоге мало мест, и мы берём только то, что хорошо вписывается в подборку. Если сайт сильно изменится, присылайте его снова, мы посмотрим ещё раз.\n\nСпасибо за интерес к Atlas!' },
+    en: { subject: 'Atlas: about your submission {name}',
+      text: 'Hi!\n\nThanks for sending {name}. We took a careful look, but we are not able to add it to the catalog right now: it does not fit our selection criteria.\n\nThis is not a judgment of your work. The catalog is small and we only take what fits the collection well. If the site changes a lot, feel free to submit it again and we will take another look.\n\nThanks for your interest in Atlas!' },
+  },
+  more: {
+    label: 'Нужны уточнения',
+    ru: { subject: 'Atlas: вопрос по заявке {name}',
+      text: 'Здравствуйте!\n\nСпасибо за заявку на {name}. Чтобы принять решение, нам нужно немного больше информации:\n\n— Что это за продукт и для кого он?\n— Чем он отличается от похожих сервисов?\n— Есть ли бесплатная версия или демо?\n\nОтветьте на это письмо, и мы продолжим.' },
+    en: { subject: 'Atlas: a question about {name}',
+      text: 'Hi!\n\nThanks for submitting {name}. To make a decision we need a bit more information:\n\n— What is the product and who is it for?\n— How is it different from similar tools?\n— Is there a free version or a demo?\n\nJust reply to this email and we will pick it up from there.' },
+  },
+};
+const fillTpl = (str, r) => str.replaceAll('{name}', r.name).replaceAll('{site}', domainOf(r.url));
 
 /** Inline reply form under a submission. */
 function replyForm(r) {
@@ -80,17 +106,28 @@ function replyForm(r) {
   const text = el('textarea', { rows: 6, 'aria-label': 'Текст письма', placeholder: 'Здравствуйте! …' });
   const btnText = el('input', { type: 'text', 'aria-label': 'Текст кнопки', placeholder: 'Кнопка (необязательно): например, Открыть Atlas' });
   const btnUrl = el('input', { type: 'url', 'aria-label': 'Ссылка кнопки', placeholder: 'Ссылка кнопки: https://atlas.ehroz.pro/…' });
+  const pick = el('select', { 'aria-label': 'Шаблон' },
+    el('option', { value: '' }, 'Шаблон: свой текст'),
+    ...Object.entries(REPLY_TEMPLATES).map(([k, v]) => el('option', { value: k }, v.label)));
+  pick.onchange = () => {
+    const t = REPLY_TEMPLATES[pick.value]?.[r.lang === 'en' ? 'en' : 'ru'];
+    if (!t) return;
+    subject.value = fillTpl(t.subject, r);
+    text.value = fillTpl(t.text, r);
+    btnText.value = t.button || '';
+    btnUrl.value = t.button ? location.origin + SITE : '';
+  };
   const note = el('span', { class: 'muted' }, 'От: hello@ehroz.pro · Кому: ' + r.email);
   const send = el('button', { class: 'btn', type: 'button' }, 'Отправить');
-  const form = el('div', { class: 'reply', hidden: true }, subject, text, btnText, btnUrl,
+  const form = el('div', { class: 'reply', hidden: true }, pick, subject, text, btnText, btnUrl,
     el('div', { class: 'actions' }, send, note));
   send.onclick = async () => {
     if (!text.value.trim()) { text.focus(); return; }
     busy(send, true);
     try {
-      await sendReply({ to: r.email, subject: subject.value, text: text.value, quote: `Ваша заявка: ${r.url}\n${r.why || ''}`.trim(), buttonText: btnText.value, buttonUrl: btnUrl.value });
+      await sendReply({ to: r.email, subject: subject.value, text: text.value, quote: `${r.lang === 'en' ? 'Your submission' : 'Ваша заявка'}: ${r.url}\n${r.why || ''}`.trim(), buttonText: btnText.value, buttonUrl: btnUrl.value, lang: r.lang });
       note.textContent = 'Отправлено ✓';
-      text.value = '';
+      text.value = ''; pick.value = '';
     } catch (e) { fail(e); } finally { busy(send, false); }
   };
   return form;

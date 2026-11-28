@@ -32,7 +32,7 @@ const FONT = '-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif';
 const ACCENT = '#2a78ff';
 
 /** Transactional look: accent bar on top, wordmark left and subject right, plain body, pill button. */
-function render(subject: string, text: string, quote: string, btn: { text: string; url: string } | null): { html: string; text: string } {
+function render(subject: string, text: string, quote: string, btn: { text: string; url: string } | null, en: boolean): { html: string; text: string } {
   const link = (h: string) => h.replace(/https?:\/\/[^\s<]+/g, (u) => `<a href="${u}" style="color:${ACCENT};text-decoration:none">${u}</a>`);
   const paras = text.split(/\n{2,}/).map((x) =>
     `<p style="margin:0 0 16px;font:16px/1.55 ${FONT};color:#1a1a1a">${link(esc(x).replace(/\n/g, '<br>'))}</p>`).join('');
@@ -59,7 +59,7 @@ function render(subject: string, text: string, quote: string, btn: { text: strin
     ${quoted}
   </td></tr>
   <tr><td style="padding:24px 40px 36px;font:13px/1.6 ${FONT};color:#999">
-    Просто ответьте на это письмо, оно придёт напрямую мне.
+    ${en ? 'Just reply to this email, it comes straight to me.' : 'Просто ответьте на это письмо, оно придёт напрямую мне.'}
   </td></tr>
 </table></td></tr></table></body></html>`;
   const plain = `${text}` + (btn ? `\n\n${btn.text}: ${btn.url}` : '') + `\n\n--\nEhroz\nAtlas · ${SITE}/` + (quote ? `\n\n> ${quote.replace(/\n/g, '\n> ')}` : '');
@@ -82,7 +82,7 @@ Deno.serve(async (req) => {
   });
   if (!who.ok || (await who.json()) !== true) return json({ error: 'admins only' }, 403);
 
-  let p: { to?: string; subject?: string; text?: string; quote?: string; buttonText?: string; buttonUrl?: string };
+  let p: { to?: string; subject?: string; text?: string; quote?: string; buttonText?: string; buttonUrl?: string; lang?: string };
   try { p = await req.json(); } catch { return json({ error: 'bad json' }, 400); }
   const to = (p.to ?? '').trim();
   const subject = (p.subject ?? '').trim().slice(0, 200);
@@ -93,7 +93,7 @@ Deno.serve(async (req) => {
   const bt = (p.buttonText ?? '').trim().slice(0, 60);
   const bu = (p.buttonUrl ?? '').trim();
   const btn = bt && /^https?:\/\/[^\s"<>]+$/.test(bu) ? { text: bt, url: bu } : null;
-  const mail = render(subject, text, (p.quote ?? '').trim().slice(0, 2000), btn);
+  const mail = render(subject, text, (p.quote ?? '').trim().slice(0, 2000), btn, p.lang === 'en');
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${RESEND_KEY}`, 'Content-Type': 'application/json' },
