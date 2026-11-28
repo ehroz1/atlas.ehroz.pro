@@ -165,7 +165,9 @@ function drawArticleList() {
         !a.md.en ? el('span', { class: 'badge warn' }, 'нет EN') : null,
         a.files.some((p) => /\/cover\.\w+$/.test(p)) ? el('span', { class: 'badge' }, 'обложка') : null),
       el('div', { class: 'ops' },
-        draft ? null : el('a', { class: 'btn', href: `${SITE_ROOT}ru/blog/${a.slug}/`, target: '_blank', rel: 'noopener' }, 'Открыть ↗'),
+        draft || isScheduled(d.published)
+          ? el('button', { class: 'btn', type: 'button', onclick: () => { openArticle(a); togglePreview(a.md.ru ? 'ru' : 'en'); } }, 'Предпросмотр')
+          : el('a', { class: 'btn', href: `${SITE_ROOT}ru/blog/${a.slug}/`, target: '_blank', rel: 'noopener' }, 'Открыть ↗'),
         el('button', { class: 'btn', type: 'button', onclick: () => openArticle(a) }, 'Изменить'),
         el('button', { class: 'btn danger', type: 'button', onclick: () => removeArticle(a) }, 'Удалить')));
   }));
