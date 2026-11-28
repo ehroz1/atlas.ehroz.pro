@@ -48,7 +48,9 @@ export async function hitArticle(slug: string) {
     if (rows?.[0]) paint(slug, rows[0].views);
     return;
   }
-  const n = await rpc<number>('hit_article', { p_slug: slug });
+  // with the language (supabase/004); without it if that migration hasn't run yet
+  const lang = document.documentElement.lang.slice(0, 2);
+  const n = (await rpc<number>('hit_article', { p_slug: slug, p_lang: lang })) ?? (await rpc<number>('hit_article', { p_slug: slug }));
   if (typeof n === 'number') {
     try { localStorage.setItem(key, today); } catch {}
     paint(slug, n);

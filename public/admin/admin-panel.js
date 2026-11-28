@@ -272,7 +272,7 @@ async function renderOverview() {
 async function renderTopArticles(card) {
   const box = $('#top-articles');
   let rows;
-  try { rows = await db('/rest/v1/article_views?select=slug,views&order=views.desc'); } catch { box.hidden = true; return; }
+  try { rows = await db('/rest/v1/article_views?select=*&order=views.desc'); } catch { box.hidden = true; return; }
   const titles = new Map();
   try {
     const xml = new DOMParser().parseFromString(await (await fetch(`${SITE}ru/blog/rss.xml`, { cache: 'no-store' })).text(), 'text/xml');
@@ -284,13 +284,20 @@ async function renderTopArticles(card) {
   const total = rows.reduce((n, r) => n + Number(r.views), 0);
   const nf = new Intl.NumberFormat('ru');
   $('#stats').append(card('Просмотров статей', nf.format(total), 'articles'));
+  const hasLang = rows.some((r) => 'views_ru' in r);
+  if (hasLang) $('#stats').append(
+    card('Просмотров RU-версий', nf.format(rows.reduce((n, r) => n + Number(r.views_ru), 0)), 'articles'),
+    card('Просмотров EN-версий', nf.format(rows.reduce((n, r) => n + Number(r.views_en), 0)), 'articles'));
   box.hidden = !rows.length;
   $('#top-articles-rows').replaceChildren(...rows.slice(0, 10).map((r) =>
     el('div', { class: 'row row--plain' },
       el('div', { class: 'main' },
         el('a', { class: 'name', href: `${SITE}ru/blog/${r.slug}/`, target: '_blank', rel: 'noopener' }, titles.get(r.slug) ?? r.slug),
-        el('div', { class: 'sub' }, r.slug)),
-      el('div', { class: 'tags' }, el('span', { class: 'badge' }, nf.format(Number(r.views)))))));
+        titles.has(r.slug) ? el('div', { class: 'sub' }, r.slug) : null),
+      el('div', { class: 'tags' },
+        hasLang ? el('span', { class: 'badge', title: 'Русская версия' }, 'RU ' + nf.format(Number(r.views_ru))) : null,
+        hasLang ? el('span', { class: 'badge', title: 'Английская версия' }, 'EN ' + nf.format(Number(r.views_en))) : null,
+        el('span', { class: 'badge', title: 'Всего' }, 'всего ' + nf.format(Number(r.views)))))));
 }
 
 /* ---------- submissions ---------- */
