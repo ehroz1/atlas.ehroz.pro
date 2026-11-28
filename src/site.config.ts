@@ -13,7 +13,7 @@ export const SITE = {
   /** used for the outbound ?ref= tag */
   ref: 'atlas.ehroz.pro',
   /** address the Submit form writes to */
-  submitEmail: 'ehrozkitay@gmail.com',
+  submitEmail: 'ehrozbekisharifzoda@gmail.com',
   /** phone for Telegram and WhatsApp, digits only, with country code */
   submitPhone: '77775971798',
 } as const;

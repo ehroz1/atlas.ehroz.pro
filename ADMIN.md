@@ -105,3 +105,13 @@ GitHub Actions пересобирает и публикует сайт — об�
 
 Работают так же, как у сайтов (та же модерация на вкладке «Комментарии»). В таблице у них
 `tool_id` вида `blog-<slug>`, в админке они подписаны «Статья: …».
+
+## Ответы на заявки с hello@ehroz.pro
+
+В «Заявки» у каждой заявки с email есть кнопка «Ответить»: письмо уходит с `Atlas <hello@ehroz.pro>`,
+а ответ получателя придёт на ehrozbekisharifzoda@gmail.com. Работает через Edge Function
+`supabase/functions/send-reply` (проверяет, что вы админ, и шлёт через Resend).
+
+Один раз настроить: Supabase → Edge Functions → Deploy a new function → Via editor, имя `send-reply`,
+вставить файл, «Verify JWT» оставить включённым. Secrets: `RESEND_API_KEY` (домен ehroz.pro должен быть
+подтверждён в Resend). Необязательно: `REPLY_FROM`, `REPLY_TO`.

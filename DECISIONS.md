@@ -11,7 +11,7 @@
 | Метрика, GA4 | ID пустые → счётчиков и плашки нет. Вписать в `src/analytics.config.ts`. |
 | Вебвизор | выключен (`webvisor: false`). |
 | Коды Вебмастера / GSC / Bing | пустые; мета-теги появятся, когда коды будут вписаны. |
-| Контакты автора | взяты с ehroz.pro (Person в JSON-LD и llms.txt): Ehroz, Астана, Telegram @hhrrzz1, ehrozbekisharifzoda@gmail.com, GitHub ehroz1, Instagram, Behance. Адрес для заявок оставлен прежний: admin@picta.cc. |
+| Контакты автора | взяты с ehroz.pro (Person в JSON-LD и llms.txt): Ehroz, Астана, Telegram @hhrrzz1, ehrozbekisharifzoda@gmail.com, GitHub ehroz1, Instagram, Behance. Адрес для заявок — тот же ehrozbekisharifzoda@gmail.com. |
 | Мерж в main | нет → PR оставлен открытым. |
 
 ## Хостинг

@@ -318,3 +318,7 @@ a.stat[href]:hover { border-color: var(--c-line-strong); background: var(--c-fil
 .art-help ul { padding-left: var(--s-5); }
 .art-help li { margin: var(--s-1) 0; }
 .art-help code { background: var(--c-fill); padding: 0 .3em; border-radius: 4px; }
+
+.reply { display: grid; gap: var(--s-2); margin-top: var(--s-3); }
+.reply[hidden] { display: none; }
+.reply input, .reply textarea { width: 100%; font: inherit; padding: var(--s-2) var(--s-3); border: 1px solid var(--c-line); border-radius: var(--r-xs); background: var(--c-surface); color: inherit; }
