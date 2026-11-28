@@ -11,7 +11,7 @@
 
 const ART_DIR = 'src/content/articles/';
 const ART_TYPES = { listicle: 'Подборка', comparison: 'Сравнение', alternatives: 'Альтернативы', howto: 'Как сделать', news: 'Новости' };
-const art = { list: [], editing: null, tools: new Set(), cats: new Set(), cover: null, coverPath: null, coverRemoved: false, images: new Map(), preview: { ru: false, en: false } };
+const art = { list: [], views: null, sort: 'date', editing: null, tools: new Set(), cats: new Set(), cover: null, coverPath: null, coverRemoved: false, images: new Map(), preview: { ru: false, en: false } };
 
 /* ---------- frontmatter ---------- */
 function parseScalar(v) {
@@ -86,6 +86,27 @@ async function loadArticles() {
   art.list.sort((a, b) => String(b.md.ru?.data.published ?? b.md.en?.data.published ?? '').localeCompare(String(a.md.ru?.data.published ?? a.md.en?.data.published ?? '')));
 }
 
+/* View counts from Supabase (supabase/003_article_views.sql): the public
+   article_views_get function, so no admin sign-in is needed. null = unavailable. */
+async function loadViews(slugs) {
+  try {
+    const res = await fetch(`${SB}/rest/v1/rpc/article_views_get`, {
+      method: 'POST',
+      headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_slugs: slugs }),
+      cache: 'no-store',
+    });
+    if (!res.ok) return null;
+    return new Map((await res.json()).map((r) => [r.slug, Number(r.views) || 0]));
+  } catch { return null; }
+}
+const viewsOf = (a) => art.views?.get(a.slug) ?? 0;
+const fmtViews = (n) => {
+  const f = new Intl.NumberFormat('ru').format(n);
+  const c = new Intl.PluralRules('ru').select(n);
+  return `${f} ${c === 'one' ? 'просмотр' : c === 'few' ? 'просмотра' : 'просмотров'}`;
+};
+
 /* ---------- list ---------- */
 function artShow(id) {
   for (const s of ['art-gate', 'art-list', 'art-edit']) $('#' + s).hidden = s !== id;
@@ -102,6 +123,8 @@ window.renderArticles = async () => {
   try {
     await loadArticles();
     drawArticleList();
+    art.views = await loadViews(art.list.map((a) => a.slug));
+    drawArticleList();
   } catch (e) {
     toast(e.status ? humanError(e) : e.message, 'bad');
   }
@@ -109,8 +132,10 @@ window.renderArticles = async () => {
 
 function drawArticleList() {
   const SITE_ROOT = location.pathname.replace(/admin\/?.*$/, '');
-  $('#art-count').textContent = `Статей: ${art.list.length}`;
-  $('#art-rows').replaceChildren(...art.list.map((a) => {
+  const total = art.list.reduce((n, a) => n + viewsOf(a), 0);
+  $('#art-count').textContent = `Статей: ${art.list.length}` + (art.views ? ` · всего ${fmtViews(total)}` : art.views === null ? ' · просмотры недоступны' : '');
+  const list = art.sort === 'views' && art.views ? [...art.list].sort((a, b) => viewsOf(b) - viewsOf(a)) : art.list;
+  $('#art-rows').replaceChildren(...list.map((a) => {
     const d = a.md.ru?.data ?? a.md.en?.data ?? {};
     const draft = a.md.ru?.data.draft || a.md.en?.data.draft;
     return el('div', { class: 'row row--plain' },
@@ -118,6 +143,7 @@ function drawArticleList() {
         el('div', { class: 'name' }, d.title || a.slug),
         el('div', { class: 'sub' }, `${a.slug} · ${d.published || 'без даты'} · ${(d.tools || []).length} сайтов`)),
       el('div', { class: 'tags' },
+        art.views ? el('span', { class: 'badge', title: 'Один браузер считается раз в сутки' }, fmtViews(viewsOf(a))) : null,
         draft ? el('span', { class: 'badge warn' }, 'черновик') : null,
         !a.md.en ? el('span', { class: 'badge warn' }, 'нет EN') : null,
         a.files.some((p) => /\/cover\.\w+$/.test(p)) ? el('span', { class: 'badge' }, 'обложка') : null),
@@ -436,6 +462,7 @@ async function removeArticle(a) {
 document.addEventListener('DOMContentLoaded', () => {
   for (const lang of ['ru', 'en']) $(`#art-toolbar-${lang}`).replaceChildren(...toolbar(lang));
   $('#art-new').addEventListener('click', () => openArticle(null));
+  $('#art-sort').addEventListener('change', (e) => { art.sort = e.target.value; drawArticleList(); });
   $('#art-back').addEventListener('click', () => artShow('art-list'));
   $('#art-cancel').addEventListener('click', () => artShow('art-list'));
   $('#art-delete').addEventListener('click', () => art.editing && removeArticle(art.editing));
