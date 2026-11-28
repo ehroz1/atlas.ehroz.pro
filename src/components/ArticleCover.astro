@@ -14,8 +14,10 @@ interface Props {
   /** "hero" on the article page, "card" in lists */
   size?: 'hero' | 'card';
   eager?: boolean;
+  /** file name of the drawn cover: the slug, or slug-key for a preview */
+  coverKey?: string;
 }
-const { article, lang, size = 'card', eager = false } = Astro.props;
+const { article, lang, size = 'card', eager = false, coverKey = article.slug } = Astro.props;
 const d = article.entry[lang].data;
 const hero = size === 'hero';
 const loading = eager ? 'eager' : 'lazy';
@@ -33,6 +35,6 @@ const loading = eager ? 'eager' : 'lazy';
       fetchpriority={eager && hero ? 'high' : undefined}
     />
   ) : (
-    <img src={u(`/cover/${lang}/${article.slug}.png`)} alt="" width="1600" height="900" loading={loading} decoding="async" fetchpriority={eager && hero ? 'high' : undefined} />
+    <img src={u(`/cover/${lang}/${coverKey}.png`)} alt="" width="1600" height="900" loading={loading} decoding="async" fetchpriority={eager && hero ? 'high' : undefined} />
   )}
 </div>

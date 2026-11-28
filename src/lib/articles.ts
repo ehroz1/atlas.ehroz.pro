@@ -10,6 +10,7 @@
  */
 import { getCollection, type CollectionEntry } from 'astro:content';
 import { getImage } from 'astro:assets';
+import { createHash } from 'node:crypto';
 import type { ImageMetadata } from 'astro';
 import { getTools, getCategories, type Tool } from '~/lib/data';
 import { shotFor } from '~/lib/shots';
@@ -39,12 +40,32 @@ export interface Article {
   categories: string[];
 }
 
-let cache: Promise<Article[]> | undefined;
-export function getArticles() {
-  return (cache ??= load());
+let cache: Promise<{ visible: Article[]; hidden: Article[] }> | undefined;
+const loadAll = () => (cache ??= load());
+
+/** Published articles. */
+export async function getArticles() {
+  return (await loadAll()).visible;
 }
 
-async function load(): Promise<Article[]> {
+/**
+ * Drafts and scheduled articles (both languages present), for the hidden
+ * preview pages /preview/<slug>-<key>/: noindex, not in the sitemap, linked
+ * only from the admin. A draft that doesn't validate yet is skipped.
+ */
+export async function getPreviewArticles() {
+  return (await loadAll()).hidden;
+}
+
+/**
+ * The unguessable part of a preview URL. The admin computes the same value
+ * (public/admin/admin-articles.js), so keep the two in sync.
+ */
+export function previewKey(slug: string) {
+  return createHash('sha256').update(`atlas-preview:${slug}`).digest('hex').slice(0, 12);
+}
+
+async function load(): Promise<{ visible: Article[]; hidden: Article[] }> {
   const [entries, tools, categories] = await Promise.all([getCollection('articles'), getTools(), getCategories()]);
   const toolIds = new Set(tools.map((t) => t.id));
   const catIds = new Set(categories.map((c) => c.id));
@@ -60,18 +81,35 @@ async function load(): Promise<Article[]> {
   }
 
   const list: Article[] = [];
+  const hidden: Article[] = [];
   for (const [slug, parts] of bySlug) {
     const missing = langs.filter((l) => !parts[l]);
     // a draft may exist in one language only (e.g. saved from the admin before translating)
     if (missing.length && langs.some((l) => parts[l]?.data.draft)) continue;
     if (missing.length) throw new Error(`Article "${slug}" has no ${missing.join(', ')} version (every article needs all languages)`);
     const entry = parts as Record<Lang, ArticleEntry>;
-    // a draft in any language keeps the whole article out of the build
-    if (langs.some((l) => entry[l].data.draft)) continue;
-    // scheduled: `published` with a time in the future → not built yet.
-    // .github/workflows/scheduled-publish.yml rebuilds the site when the time comes.
-    // SHOW_SCHEDULED=1 builds them anyway (local preview).
-    if (!process.env.SHOW_SCHEDULED && langs.some((l) => entry[l].data.published.getTime() > Date.now())) continue;
+    // a draft in any language keeps the whole article out of the build;
+    // scheduled: `published` with a time in the future → not built yet
+    // (.github/workflows/scheduled-publish.yml rebuilds the site when the time comes;
+    // SHOW_SCHEDULED=1 builds them anyway). Both go to the hidden preview pages.
+    const isHidden =
+      langs.some((l) => entry[l].data.draft) ||
+      (!process.env.SHOW_SCHEDULED && langs.some((l) => entry[l].data.published.getTime() > Date.now()));
+    if (isHidden) {
+      try {
+        hidden.push(await build(slug, entry));
+      } catch (e) {
+        console.warn(`[articles] no preview for "${slug}": ${(e as Error).message}`);
+      }
+      continue;
+    }
+    list.push(await build(slug, entry));
+  }
+
+  const byDate = (a: Article, b: Article) => b.published.getTime() - a.published.getTime() || a.slug.localeCompare(b.slug);
+  return { visible: list.sort(byDate), hidden: hidden.sort(byDate) };
+
+  async function build(slug: string, entry: Record<Lang, ArticleEntry>): Promise<Article> {
 
     const base = entry[langs[0]].data;
     for (const l of langs) {
@@ -96,7 +134,7 @@ async function load(): Promise<Article[]> {
       toc[l] = [...html[l].matchAll(/<h2 id="([^"]+)">([\s\S]*?)<\/h2>/g)].map((m) => ({ id: m[1], text: m[2].replace(/<[^>]+>/g, '') }));
     }
 
-    list.push({
+    return {
       slug,
       entry,
       html,
@@ -107,9 +145,8 @@ async function load(): Promise<Article[]> {
       updated: new Date(Math.max(...langs.map((l) => entry[l].data.updated.getTime()))),
       tools: base.tools,
       categories: base.categories,
-    });
+    };
   }
-  return list.sort((a, b) => b.published.getTime() - a.published.getTime() || a.slug.localeCompare(b.slug));
 }
 
 /** Rewrites site-relative links for the language and checks catalog links. */

@@ -25,6 +25,15 @@ function toLocalInput(v) {
   return new Date(d.getTime() + 5 * 3600e3).toISOString().slice(0, 16);
 }
 const fromLocalInput = (v) => (v ? `${v}:00${TZ}` : '');
+/** same as previewKey() in src/lib/articles.ts */
+async function previewKey(slug) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`atlas-preview:${slug}`));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 12);
+}
+async function openPreview(slug, lang = 'ru') {
+  const root = location.pathname.replace(/admin\/?.*$/, '');
+  window.open(`${root}${lang === 'ru' ? 'ru/' : ''}preview/${slug}-${await previewKey(slug)}/`, '_blank', 'noopener');
+}
 const isScheduled = (v) => v && String(v).includes('T') && new Date(String(v)).getTime() > Date.now();
 
 /* ---------- frontmatter ---------- */
@@ -166,7 +175,9 @@ function drawArticleList() {
         a.files.some((p) => /\/cover\.\w+$/.test(p)) ? el('span', { class: 'badge' }, 'обложка') : null),
       el('div', { class: 'ops' },
         draft || isScheduled(d.published)
-          ? el('button', { class: 'btn', type: 'button', onclick: () => { openArticle(a); togglePreview(a.md.ru ? 'ru' : 'en'); } }, 'Предпросмотр')
+          ? (a.md.ru && a.md.en
+            ? el('button', { class: 'btn', type: 'button', title: 'Страница как на сайте, по скрытой ссылке. Появляется через 2–4 минуты после сохранения.', onclick: () => openPreview(a.slug) }, 'Предпросмотр ↗')
+            : el('button', { class: 'btn', type: 'button', onclick: () => { openArticle(a); togglePreview(a.md.ru ? 'ru' : 'en'); } }, 'Предпросмотр'))
           : el('a', { class: 'btn', href: `${SITE_ROOT}ru/blog/${a.slug}/`, target: '_blank', rel: 'noopener' }, 'Открыть ↗'),
         el('button', { class: 'btn', type: 'button', onclick: () => openArticle(a) }, 'Изменить'),
         el('button', { class: 'btn danger', type: 'button', onclick: () => removeArticle(a) }, 'Удалить')));

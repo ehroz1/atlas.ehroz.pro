@@ -5,18 +5,45 @@ import ToolCard from '~/components/ToolCard.astro';
 import Comments from '~/components/Comments.astro';
 import ArticleCover from '~/components/ArticleCover.astro';
 import { getTools, getCategories, domainOf } from '~/lib/data';
-import { getArticles, type Article } from '~/lib/articles';
+import { getArticles, previewKey, type Article } from '~/lib/articles';
+import type { PageEntry } from '~/lib/routes';
+import { langs } from '~/i18n';
 import { getPage, AUTHOR_SLUG } from '~/lib/routes';
 import { blogPosting, faqPage, howTo } from '~/lib/schema';
 import { absUrl } from '~/lib/seo';
 import { AUTHOR, SITE } from '~/site.config';
 import { useTranslations, loc, formatDate, type Lang } from '~/i18n';
 
-interface Props { article: Article; lang: Lang }
-const { article, lang } = Astro.props;
+interface Props {
+  article: Article;
+  lang: Lang;
+  /** hidden preview of a draft or scheduled article: /preview/<slug>-<key>/, noindex, no comments, no view count */
+  preview?: boolean;
+}
+const { article, lang, preview = false } = Astro.props;
 const t = useTranslations(lang);
 const d = article.entry[lang].data;
-const [all, categories, articles, entry] = await Promise.all([getTools(), getCategories(), getArticles(), getPage(`blog/${article.slug}`)]);
+const per = <T,>(fn: (l: Lang) => T) => Object.fromEntries(langs.map((l) => [l, fn(l)])) as Record<Lang, T>;
+const previewEntry = (): PageEntry => ({
+  key: `preview/${article.slug}`,
+  kind: 'article',
+  path: `/preview/${article.slug}-${previewKey(article.slug)}/`,
+  updated: article.updated,
+  title: per((l) => article.entry[l].data.title.slice(0, 60)),
+  description: per((l) => article.entry[l].data.description),
+  heading: per((l) => article.entry[l].data.title),
+  text: per((l) => article.text[l]),
+  og: per((l) => `og/${l}/home`),
+  article,
+});
+const [all, categories, articles, entry] = await Promise.all([
+  getTools(),
+  getCategories(),
+  getArticles(),
+  preview ? previewEntry() : getPage(`blog/${article.slug}`),
+]);
+const scheduledAt = new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Almaty' }).format(article.published);
+const isDraft = langs.some((l) => article.entry[l].data.draft);
 const names = new Map(categories.map((c) => [c.id, loc(c.data.name, lang)]));
 const tools = article.tools.map((id) => all.find((x) => x.id === id)!);
 const url = absUrl(entry.path, lang);
@@ -43,13 +70,23 @@ const extraNodes = [
   lang={lang}
   entry={entry}
   crumbs={[{ name: t('nav.blog'), path: '/blog' }, { name: d.title, path: entry.path }]}
+  noindex={preview}
   crumbsContainer="container container--article"
   nodes={extraNodes}
   pageExtra={{ mainEntity: { '@id': url + '#article' } }}
 >
   <div class="reading-progress" aria-hidden="true"></div>
+  {preview && (
+    <div class="container container--article">
+      <p class="preview-banner" role="status">
+        {lang === 'ru'
+          ? (isDraft ? 'Предпросмотр черновика. Статья не опубликована, эту страницу видят только те, у кого есть ссылка.' : `Предпросмотр. Статья выйдет ${scheduledAt} (Астана). Эту страницу видят только те, у кого есть ссылка.`)
+          : (isDraft ? 'Draft preview. Not published; only people with the link can see this page.' : `Preview. Goes live on ${scheduledAt} (Astana time). Only people with the link can see this page.`)}
+      </p>
+    </div>
+  )}
 
-  <article class="article" data-article={article.slug}>
+  <article class="article" data-article={article.slug} data-preview={preview || undefined}>
     <div class="container container--article">
       <header class="article-head">
         <ul class="article-head__cats" role="list">
@@ -71,7 +108,7 @@ const extraNodes = [
         </div>
       </header>
 
-      <ArticleCover article={article} lang={lang} size="hero" eager />
+      <ArticleCover article={article} lang={lang} size="hero" eager coverKey={preview ? `${article.slug}-${previewKey(article.slug)}` : article.slug} />
 
       <div class="article-col">
         {toc.length > 2 && (
@@ -141,7 +178,7 @@ const extraNodes = [
           </div>
 
           <div class="article-comments">
-            <Comments toolId={`blog-${article.slug}`} lang={lang} next={`blog/${article.slug}/`} />
+            {!preview && <Comments toolId={`blog-${article.slug}`} lang={lang} next={`blog/${article.slug}/`} />}
           </div>
         </div>
       </div>
@@ -189,7 +226,7 @@ const extraNodes = [
 
   const art = document.querySelector<HTMLElement>('[data-article]');
   const slug = art?.dataset.article ?? '';
-  if (slug) hitArticle(slug);
+  if (slug && !art?.hasAttribute('data-preview')) hitArticle(slug);
 
   // reading progress for browsers without scroll-driven animations
   const bar = document.querySelector<HTMLElement>('.reading-progress');

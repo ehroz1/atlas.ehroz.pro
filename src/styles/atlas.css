@@ -2521,3 +2521,6 @@ html.no-motion .reading-progress { display: none; }
   .author-list__item:hover .post-card__title { color: var(--c-signal); }
 }
 @media (max-width: 30rem) { .author-list__item { grid-template-columns: 7rem minmax(0, 1fr); } }
+
+/* hidden preview of a draft or scheduled article */
+.preview-banner { margin-top: var(--s-4); padding: var(--s-3) var(--s-4); border: 1px dashed var(--c-accent); border-radius: var(--r-md); font-size: var(--fs-14); color: var(--c-text); background: color-mix(in srgb, var(--c-accent) 10%, transparent); }

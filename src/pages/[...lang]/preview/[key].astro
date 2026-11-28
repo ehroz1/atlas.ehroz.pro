@@ -1,0 +1,17 @@
+---
+/**
+ * Hidden previews of drafts and scheduled articles: /preview/<slug>-<key>/.
+ * noindex, not in the sitemap or any list, linked only from the admin.
+ */
+import View from '~/views/Article.astro';
+import { getPreviewArticles, previewKey, type Article } from '~/lib/articles';
+import { langParams, type Lang } from '~/i18n';
+export async function getStaticPaths() {
+  const previews = await getPreviewArticles();
+  return langParams().flatMap(({ params, props }) =>
+    previews.map((article) => ({ params: { ...params, key: `${article.slug}-${previewKey(article.slug)}` }, props: { ...props, article } })),
+  );
+}
+const { lang, article } = Astro.props as { lang: Lang; article: Article };
+---
+<View lang={lang} article={article} preview />
