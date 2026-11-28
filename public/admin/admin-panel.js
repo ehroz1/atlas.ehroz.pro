@@ -62,13 +62,13 @@ async function db(path, { method = 'GET', body, prefer } = {}) {
 const rpc = (name, args = {}) => db(`/rest/v1/rpc/${name}`, { method: 'POST', body: args });
 
 /** Sends a letter from hello@ehroz.pro through the send-reply edge function. */
-async function sendReply({ to, subject, text, quote }) {
+async function sendReply({ to, subject, text, quote, buttonText, buttonUrl }) {
   const s = await session();
   if (!s) throw new Error('Нет входа');
   const res = await fetch(`${SB}/functions/v1/send-reply`, {
     method: 'POST',
     headers: { apikey: SB_KEY, Authorization: `Bearer ${s.access_token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ to, subject, text, quote }),
+    body: JSON.stringify({ to, subject, text, quote, buttonText, buttonUrl }),
   });
   const j = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(j.error || String(res.status));
@@ -78,15 +78,17 @@ async function sendReply({ to, subject, text, quote }) {
 function replyForm(r) {
   const subject = el('input', { type: 'text', value: 'Atlas: ' + r.name, 'aria-label': 'Тема' });
   const text = el('textarea', { rows: 6, 'aria-label': 'Текст письма', placeholder: 'Здравствуйте! …' });
+  const btnText = el('input', { type: 'text', 'aria-label': 'Текст кнопки', placeholder: 'Кнопка (необязательно): например, Открыть Atlas' });
+  const btnUrl = el('input', { type: 'url', 'aria-label': 'Ссылка кнопки', placeholder: 'Ссылка кнопки: https://atlas.ehroz.pro/…' });
   const note = el('span', { class: 'muted' }, 'От: hello@ehroz.pro · Кому: ' + r.email);
   const send = el('button', { class: 'btn', type: 'button' }, 'Отправить');
-  const form = el('div', { class: 'reply', hidden: true }, subject, text,
+  const form = el('div', { class: 'reply', hidden: true }, subject, text, btnText, btnUrl,
     el('div', { class: 'actions' }, send, note));
   send.onclick = async () => {
     if (!text.value.trim()) { text.focus(); return; }
     busy(send, true);
     try {
-      await sendReply({ to: r.email, subject: subject.value, text: text.value, quote: `Ваша заявка: ${r.url}\n${r.why || ''}`.trim() });
+      await sendReply({ to: r.email, subject: subject.value, text: text.value, quote: `Ваша заявка: ${r.url}\n${r.why || ''}`.trim(), buttonText: btnText.value, buttonUrl: btnUrl.value });
       note.textContent = 'Отправлено ✓';
       text.value = '';
     } catch (e) { fail(e); } finally { busy(send, false); }
