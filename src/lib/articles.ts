@@ -68,6 +68,10 @@ async function load(): Promise<Article[]> {
     const entry = parts as Record<Lang, ArticleEntry>;
     // a draft in any language keeps the whole article out of the build
     if (langs.some((l) => entry[l].data.draft)) continue;
+    // scheduled: `published` with a time in the future → not built yet.
+    // .github/workflows/scheduled-publish.yml rebuilds the site when the time comes.
+    // SHOW_SCHEDULED=1 builds them anyway (local preview).
+    if (!process.env.SHOW_SCHEDULED && langs.some((l) => entry[l].data.published.getTime() > Date.now())) continue;
 
     const base = entry[langs[0]].data;
     for (const l of langs) {

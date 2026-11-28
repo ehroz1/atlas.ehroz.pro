@@ -13,6 +13,20 @@ const ART_DIR = 'src/content/articles/';
 const ART_TYPES = { listicle: 'Подборка', comparison: 'Сравнение', alternatives: 'Альтернативы', howto: 'Как сделать', news: 'Новости' };
 const art = { list: [], views: null, sort: 'date', editing: null, tools: new Set(), cats: new Set(), cover: null, coverPath: null, coverRemoved: false, images: new Map(), preview: { ru: false, en: false } };
 
+/* ---------- publication time: Astana, UTC+5 ---------- */
+const TZ = '+05:00';
+/** frontmatter value ("2026-11-29" or "2026-11-29T08:30:00+05:00") → datetime-local value in Astana time */
+function toLocalInput(v) {
+  if (!v) return '';
+  const s = String(v);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return `${s}T09:00`;
+  const d = new Date(s);
+  if (isNaN(d)) return '';
+  return new Date(d.getTime() + 5 * 3600e3).toISOString().slice(0, 16);
+}
+const fromLocalInput = (v) => (v ? `${v}:00${TZ}` : '');
+const isScheduled = (v) => v && String(v).includes('T') && new Date(String(v)).getTime() > Date.now();
+
 /* ---------- frontmatter ---------- */
 function parseScalar(v) {
   v = v.trim();
@@ -147,6 +161,7 @@ function drawArticleList() {
       el('div', { class: 'tags' },
         art.views ? el('span', { class: 'badge', title: 'Всего · русская версия · английская. Один браузер считается раз в сутки' }, fmtViews(viewsOf(a)) + byLang(art.views.get(a.slug))) : null,
         draft ? el('span', { class: 'badge warn' }, 'черновик') : null,
+        isScheduled(d.published) ? el('span', { class: 'badge ok' }, 'выйдет ' + toLocalInput(d.published).replace('T', ' ')) : null,
         !a.md.en ? el('span', { class: 'badge warn' }, 'нет EN') : null,
         a.files.some((p) => /\/cover\.\w+$/.test(p)) ? el('span', { class: 'badge' }, 'обложка') : null),
       el('div', { class: 'ops' },
@@ -200,7 +215,7 @@ function openArticle(a) {
   af('slug').dataset.auto = a ? '' : '1';
   af('type').replaceChildren(...Object.entries(ART_TYPES).map(([v, l]) => el('option', { value: v }, l)));
   af('type').value = d.type || 'listicle';
-  af('published').value = d.published || today();
+  af('published').value = toLocalInput(d.published) || `${today()}T09:00`;
   af('draft').checked = !!(ru.data.draft || en.data.draft);
   af('coverAlt_ru').value = ru.data.coverAlt || '';
   af('coverAlt_en').value = en.data.coverAlt || '';
@@ -377,7 +392,7 @@ function readArticle() {
         secondaryKeywords: af(`kw2_${lang}`).value.split(',').map((s) => s.trim()).filter(Boolean),
         tools: [...art.tools],
         categories: [...art.cats],
-        published: af('published').value || today(),
+        published: fromLocalInput(af('published').value) || today(),
         updated: textChanged ? today() : (prev.updated || today()),
         coverAlt: af(`coverAlt_${lang}`).value.trim() || undefined,
         draft: draft || undefined,

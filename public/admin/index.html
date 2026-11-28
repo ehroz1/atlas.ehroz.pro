@@ -271,7 +271,10 @@
       <label>Тип
         <select name="type"></select>
       </label>
-      <label>Дата публикации <input name="published" type="date"></label>
+      <label>Дата и время публикации (Астана)
+        <input name="published" type="datetime-local">
+        <small class="muted">Если указать время в будущем, статья выйдет сама в это время (сайт проверяет раз в 15 минут).</small>
+      </label>
       <fieldset class="checks">
         <legend>Статус</legend>
         <label class="check"><input name="draft" type="checkbox"> Черновик — не показывать на сайте</label>
