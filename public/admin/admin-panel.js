@@ -61,6 +61,39 @@ async function db(path, { method = 'GET', body, prefer } = {}) {
 }
 const rpc = (name, args = {}) => db(`/rest/v1/rpc/${name}`, { method: 'POST', body: args });
 
+/** Sends a letter from hello@ehroz.pro through the send-reply edge function. */
+async function sendReply({ to, subject, text }) {
+  const s = await session();
+  if (!s) throw new Error('Нет входа');
+  const res = await fetch(`${SB}/functions/v1/send-reply`, {
+    method: 'POST',
+    headers: { apikey: SB_KEY, Authorization: `Bearer ${s.access_token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ to, subject, text }),
+  });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(j.error || String(res.status));
+}
+
+/** Inline reply form under a submission. */
+function replyForm(r) {
+  const subject = el('input', { type: 'text', value: 'Atlas: ' + r.name, 'aria-label': 'Тема' });
+  const text = el('textarea', { rows: 6, 'aria-label': 'Текст письма', placeholder: 'Здравствуйте! …' });
+  const note = el('span', { class: 'muted' }, 'От: hello@ehroz.pro · Кому: ' + r.email);
+  const send = el('button', { class: 'btn', type: 'button' }, 'Отправить');
+  const form = el('div', { class: 'reply', hidden: true }, subject, text,
+    el('div', { class: 'actions' }, send, note));
+  send.onclick = async () => {
+    if (!text.value.trim()) { text.focus(); return; }
+    busy(send, true);
+    try {
+      await sendReply({ to: r.email, subject: subject.value, text: text.value });
+      note.textContent = 'Отправлено ✓';
+      text.value = '';
+    } catch (e) { fail(e); } finally { busy(send, false); }
+  };
+  return form;
+}
+
 /** Header: which site account is signed in (separate from the GitHub login). */
 async function paintSiteAccount(admin) {
   const s = await session().catch(() => null);
@@ -203,6 +236,7 @@ async function renderSubs() {
   list.replaceChildren(...await Promise.all(rows.map(async (r) => {
     const dup = known(r.url);
     const photos = await photoUrls(r.photos);
+    const reply = r.email ? replyForm(r) : null;
     const setStatus = async (st, btn) => {
       busy(btn, true);
       try { await db(`/rest/v1/submissions?id=eq.${r.id}`, { method: 'PATCH', body: { status: st }, prefer: 'return=minimal' }); renderSubs(); updateCounts(); }
@@ -220,10 +254,11 @@ async function renderSubs() {
       el('p', { class: 'item__body' }, r.why),
       el('p', { class: 'muted' },
         [r.category ? 'Категория: ' + r.category : null, r.lang ? 'язык: ' + r.lang : null].filter(Boolean).join(' · '),
-        r.email ? el('span', {}, ' · ', el('a', { href: `mailto:${r.email}?subject=${encodeURIComponent('Atlas: ' + r.name)}` }, r.email)) : null),
+        r.email ? el('span', {}, ' · ', r.email) : null),
       photos.length ? el('div', { class: 'photos' }, ...photos.map((u) => el('a', { href: u, target: '_blank', rel: 'noopener' }, el('img', { src: u, alt: '' })))) : null,
       el('div', { class: 'actions' },
         r.status !== 'added' ? el('button', { class: 'btn', type: 'button', onclick: () => addFromSubmission(r) }, 'Добавить в каталог') : null,
+        reply ? el('button', { class: 'btn', type: 'button', onclick: () => { reply.hidden = !reply.hidden; if (!reply.hidden) reply.querySelector('textarea').focus(); } }, 'Ответить') : null,
         r.status !== 'rejected' ? el('button', { class: 'btn', type: 'button', onclick: (e) => setStatus('rejected', e.target) }, 'Отклонить') : null,
         r.status !== 'new' ? el('button', { class: 'btn', type: 'button', onclick: (e) => setStatus('new', e.target) }, 'Вернуть в новые') : null,
         el('span', { class: 'grow' }),
@@ -236,6 +271,7 @@ async function renderSubs() {
             renderSubs(); updateCounts();
           } catch (err) { fail(err); busy(e.target, false); }
         } }, 'Удалить')),
+      reply,
     );
   })));
 }
