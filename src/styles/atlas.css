@@ -1194,9 +1194,9 @@ button.menu__item[hidden] { display: none; }
   display: inline-flex;
   align-items: center;
   gap: var(--s-2);
-  min-height: 2.875rem;
+  min-height: var(--control-h-lg);
   padding: 0 var(--s-6);
-  border-radius: var(--r-sm);
+  border-radius: var(--r-pill);
   font-size: var(--fs-15);
   font-weight: var(--fw-medium);
   line-height: 1;
@@ -1208,7 +1208,7 @@ button.menu__item[hidden] { display: none; }
 @media (hover: hover) {
   .hero-intro__btn--primary:hover { background: var(--c-accent-hover); }
 }
-.hero-intro__btn--secondary { border: 1px solid var(--c-line); background: var(--c-fill); color: var(--c-text); font-family: var(--font-mono); }
+.hero-intro__btn--secondary { border: 1px solid var(--c-line); background: var(--c-fill); color: var(--c-text); }
 @media (hover: hover) {
   .hero-intro__btn--secondary:hover { background: var(--c-fill-hover); border-color: var(--c-line-strong); }
 }
