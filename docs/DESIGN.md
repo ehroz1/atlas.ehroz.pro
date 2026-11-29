@@ -128,7 +128,7 @@ put them together.
 | Back link | `.back` | `← Category` above a page title |
 | Chips | `.chips`, `.chip`, `aria-current="page"` | current = ink outline; hover = signal red |
 | Keyboard hint | `.kbd` | `/` focuses the search from anywhere |
-| Home hero | `.hero-intro`, `.hero-intro__title/__sub/__actions/__btn--primary/__btn--secondary/__card/__shot/__meta` | uppercase statement left with two buttons (newsletter, submit); desktop only: random site from the `SHOWCASE` list on the right (screenshot, name, category), hidden on phones. Markup in `HeroIntro.astro` |
+| Home hero | `.hero-intro`, `.hero-intro__title/__sub/__actions/__btn--primary/__btn--secondary/__card/__shot/__meta` | statement left (sentence case, never all-caps) with two buttons (newsletter, submit); desktop only: random site from the `SHOWCASE` list on the right (screenshot, name, category), hidden on phones. Markup in `HeroIntro.astro` |
 | Home switch | `.kinds-wrap`, `.kinds`, `.kinds__tab`, `.kinds__thumb`, `.kinds-panel`, `.kinds-more` | between the home hero and the grid: Sites / Articles tabs (WAI-ARIA tablist, arrows move), a thumb slides to the current tab; choice kept in the URL hash (`#articles`); a search from the bar switches back to Sites. New kinds (Figma files, repos…) = one entry in `tabs` in `Home.astro` + a slot. Markup in `HomeSwitch.astro` |
 | Page hero | `.hero`, `.t-statement` | centered title + one line on category/other pages |
 | Category index | `.category-list`, `.category-row` | one row per category with examples and count |

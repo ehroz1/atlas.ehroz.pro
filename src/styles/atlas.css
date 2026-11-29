@@ -1185,7 +1185,6 @@ button.menu__item[hidden] { display: none; }
   font-weight: var(--fw-medium);
   line-height: 0.98;
   letter-spacing: -0.035em;
-  text-transform: uppercase;
   text-wrap: balance;
 }
 .hero-intro__sub { max-width: 32rem; margin-top: var(--s-5); font-size: var(--fs-17); color: var(--c-text-3); }
