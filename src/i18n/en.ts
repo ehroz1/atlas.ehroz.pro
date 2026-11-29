@@ -591,6 +591,7 @@ export const en = {
   'blog.lead': 'Guides, comparisons and roundups built on the catalog. Every site mentioned has its own page here, with a screenshot and the basics.',
   'blog.read': 'Read',
   'blog.topics': 'Article topics',
+  'home.switch': 'What to browse',
   'blog.all': 'All',
   'article.published': 'Published',
   'article.updated': 'Updated',

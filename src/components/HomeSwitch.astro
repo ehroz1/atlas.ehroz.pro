@@ -1,0 +1,112 @@
+---
+/**
+ * Home: a segmented switch between the hero and the content below it.
+ * Each tab is one kind of thing in the catalogue (Sites, Articles; later
+ * Figma files, GitHub repositories…): add an entry to `tabs` in Home.astro
+ * and a matching <div slot="<id>"> panel. The choice is kept in the URL
+ * hash (#articles), so it survives a reload and can be linked to; Sites
+ * has no hash. Searching from the top bar switches back to Sites, because
+ * that's what the finder filters.
+ */
+import { useTranslations, type Lang } from '~/i18n';
+
+interface Tab { id: string; label: string; count: number }
+interface Props { tabs: Tab[]; lang: Lang }
+const { tabs, lang } = Astro.props;
+const t = useTranslations(lang);
+const first = tabs[0]?.id;
+---
+<div class="kinds-wrap">
+  <div class="kinds" role="tablist" aria-label={t('home.switch')} data-switch>
+    <span class="kinds__thumb" aria-hidden="true" data-switch-thumb></span>
+    {tabs.map((tab) => (
+      <button
+        class="kinds__tab"
+        type="button"
+        role="tab"
+        id={`tab-${tab.id}`}
+        aria-controls={`panel-${tab.id}`}
+        aria-selected={String(tab.id === first)}
+        tabindex={tab.id === first ? 0 : -1}
+        data-tab={tab.id}
+      >
+        {tab.label}
+      </button>
+    ))}
+  </div>
+</div>
+
+{tabs.map((tab) => (
+  <div class="kinds-panel" role="tabpanel" id={`panel-${tab.id}`} aria-labelledby={`tab-${tab.id}`} hidden={tab.id !== first} data-panel={tab.id}>
+    <slot name={tab.id} />
+  </div>
+))}
+
+<script>
+  const bar = document.querySelector<HTMLElement>('[data-switch]');
+  if (bar) {
+    const tabs = [...bar.querySelectorAll<HTMLButtonElement>('[data-tab]')];
+    const thumb = bar.querySelector<HTMLElement>('[data-switch-thumb]')!;
+    const panels = new Map([...document.querySelectorAll<HTMLElement>('[data-panel]')].map((p) => [p.dataset.panel!, p]));
+    const ids = tabs.map((b) => b.dataset.tab!);
+    const home = ids[0];
+
+    const place = () => {
+      const on = tabs.find((b) => b.getAttribute('aria-selected') === 'true');
+      if (!on) return;
+      thumb.style.setProperty('--x', `${on.offsetLeft}px`);
+      thumb.style.setProperty('--w', `${on.offsetWidth}px`);
+    };
+
+    const select = (id: string, opts: { focus?: boolean; hash?: boolean } = {}) => {
+      if (!ids.includes(id)) id = home;
+      for (const b of tabs) {
+        const on = b.dataset.tab === id;
+        b.setAttribute('aria-selected', String(on));
+        b.tabIndex = on ? 0 : -1;
+        if (on && opts.focus) b.focus();
+      }
+      for (const [pid, p] of panels) p.hidden = pid !== id;
+      place();
+      if (opts.hash !== false) {
+        try {
+          const url = new URL(location.href);
+          url.hash = id === home ? '' : id;
+          history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+        } catch {}
+      }
+    };
+
+    bar.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-tab]');
+      if (!b || b.getAttribute('aria-selected') === 'true') return;
+      select(b.dataset.tab!);
+      (window as any).atlasTrack?.('home_switch', { value: b.dataset.tab });
+    });
+    // arrows / Home / End move between tabs (WAI-ARIA tabs, automatic activation)
+    bar.addEventListener('keydown', (e) => {
+      const i = tabs.indexOf(document.activeElement as HTMLButtonElement);
+      if (i < 0) return;
+      const n = tabs.length;
+      const to = { ArrowRight: (i + 1) % n, ArrowLeft: (i - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
+      if (to === undefined) return;
+      e.preventDefault();
+      select(ids[to], { focus: true });
+    });
+
+    // the finder filters sites: show them when a search or filter is applied
+    document.addEventListener('atlas:filter', (e) => {
+      const d = (e as CustomEvent).detail ?? {};
+      if ((d.q?.trim() || d.filters) && panels.get(home)!.hidden) select(home);
+    });
+    document.addEventListener('atlas:saved-toggle', () => select(home));
+
+    const fromHash = () => location.hash.slice(1);
+    select(fromHash() || home, { hash: false });
+    window.addEventListener('hashchange', () => select(fromHash() || home, { hash: false }));
+    // the thumb follows the label widths once the web font has loaded
+    document.fonts?.ready.then(place);
+    window.addEventListener('resize', place);
+    requestAnimationFrame(() => bar.classList.add('is-ready'));
+  }
+</script>

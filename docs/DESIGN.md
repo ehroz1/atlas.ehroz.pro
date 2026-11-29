@@ -129,6 +129,7 @@ put them together.
 | Chips | `.chips`, `.chip`, `aria-current="page"` | current = ink outline; hover = signal red |
 | Keyboard hint | `.kbd` | `/` focuses the search from anywhere |
 | Home hero | `.hero-intro`, `.hero-intro__title/__sub/__actions/__btn--primary/__btn--secondary/__card/__shot/__meta` | uppercase statement left with two buttons (newsletter, submit); desktop only: random site from the `SHOWCASE` list on the right (screenshot, name, category), hidden on phones. Markup in `HeroIntro.astro` |
+| Home switch | `.kinds-wrap`, `.kinds`, `.kinds__tab`, `.kinds__thumb`, `.kinds-panel`, `.kinds-more` | between the home hero and the grid: Sites / Articles tabs (WAI-ARIA tablist, arrows move), a thumb slides to the current tab; choice kept in the URL hash (`#articles`); a search from the bar switches back to Sites. New kinds (Figma files, repos…) = one entry in `tabs` in `Home.astro` + a slot. Markup in `HomeSwitch.astro` |
 | Page hero | `.hero`, `.t-statement` | centered title + one line on category/other pages |
 | Category index | `.category-list`, `.category-row` | one row per category with examples and count |
 | Card | `.card`, `.card__media`, `.card__shot`, `.card__badge`, `.card__name`, `.card__category`, `.card__summary` | full-bleed 16:10 screenshot with a pricing badge, caption below; whole card is one link |

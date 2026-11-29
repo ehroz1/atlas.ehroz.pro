@@ -591,6 +591,7 @@ export const ru: Record<UIKey, string> = {
   'blog.lead': 'Гайды, сравнения и подборки на основе каталога. У каждого упомянутого сайта здесь есть своя страница со скриншотом и главным.',
   'blog.read': 'Читать',
   'blog.topics': 'Темы статей',
+  'home.switch': 'Что смотреть',
   'blog.all': 'Все',
   'article.published': 'Опубликовано',
   'article.updated': 'Обновлено',

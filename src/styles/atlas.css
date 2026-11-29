@@ -1096,6 +1096,73 @@ button.menu__item[hidden] { display: none; }
 .hero--page { padding-top: var(--s-10); }
 .hero__lead { max-width: 28rem; }
 .home-grid { padding-top: var(--grid-gap); }
+
+/* Home switch: Sites | Articles (| Figma files | Repos…) between the hero
+   and the grid. The same dark pill as the bar's .segmented, one size up.
+   A thumb slides under the
+   current tab; before the script places it, the current tab paints its
+   own fill, so nothing jumps without JS.                                */
+.kinds-wrap {
+  display: flex;
+  padding-bottom: var(--s-4);
+  border-bottom: 1px solid var(--c-line);
+}
+.kinds {
+  position: relative;
+  display: inline-flex;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 4px;
+  border-radius: var(--r-pill);
+  background: var(--c-chrome);
+}
+.kinds::-webkit-scrollbar { display: none; }
+.kinds__thumb {
+  position: absolute;
+  inset-block: 4px;
+  left: 0;
+  width: var(--w, 0);
+  border-radius: var(--r-pill);
+  background: var(--c-chrome-active);
+  transform: translateX(var(--x, 0));
+  opacity: 0;
+}
+.kinds.is-ready .kinds__thumb {
+  opacity: 1;
+  transition: transform var(--dur) var(--ease), width var(--dur) var(--ease);
+}
+.kinds__tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  height: var(--control-h-lg);
+  padding-inline: var(--s-5);
+  border-radius: var(--r-pill);
+  color: var(--c-text-3);
+  font-size: var(--fs-15);
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+  transition: color var(--dur-fast) var(--ease);
+}
+.kinds__tab[aria-selected="true"] { color: var(--c-chrome-text); }
+.kinds:not(.is-ready) .kinds__tab[aria-selected="true"] { background: var(--c-chrome-active); }
+@media (hover: hover) {
+  .kinds__tab:hover { color: var(--c-chrome-text); }
+}
+.kinds__tab:focus-visible { outline-offset: -2px; }
+.kinds-panel { padding-top: var(--s-6); }
+.kinds-panel .home-grid { padding-top: 0; }
+.kinds-more { display: flex; justify-content: center; margin-top: var(--s-16); }
+@media (max-width: 34rem) {
+  .kinds-wrap { padding-bottom: var(--s-3); }
+  .kinds { flex: 1; }
+  .kinds__tab { flex: 1; justify-content: center; padding-inline: var(--s-4); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kinds.is-ready .kinds__thumb, .kinds__tab { transition: none; }
+}
 .hero__aside { margin-top: var(--s-5); font-size: var(--fs-14); color: var(--c-text-3); }
 .hero__aside a { color: var(--c-text); }
 @media (hover: hover) {
