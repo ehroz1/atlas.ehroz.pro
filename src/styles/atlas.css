@@ -1098,9 +1098,8 @@ button.menu__item[hidden] { display: none; }
 .home-grid { padding-top: var(--grid-gap); }
 
 /* Home switch: Sites | Articles (| Figma files | Repos…) between the hero
-   and the grid. The same dark pill as the bar's .segmented, one size up.
-   A thumb slides under the
-   current tab; before the script places it, the current tab paints its
+   and the grid. The same dark pill and size as the bar's .segmented;
+   a thumb slides under the current tab. Before the script places it, the current tab paints its
    own fill, so nothing jumps without JS.                                */
 .kinds-wrap {
   display: flex;
@@ -1113,6 +1112,7 @@ button.menu__item[hidden] { display: none; }
   max-width: 100%;
   overflow-x: auto;
   scrollbar-width: none;
+  height: var(--bar-h);
   padding: 4px;
   border-radius: var(--r-pill);
   background: var(--c-chrome);
@@ -1136,20 +1136,17 @@ button.menu__item[hidden] { display: none; }
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: var(--s-2);
-  height: var(--control-h-lg);
-  padding-inline: var(--s-5);
+  height: 100%;
+  padding-inline: 1.1rem;
   border-radius: var(--r-pill);
-  color: var(--c-text-3);
+  color: var(--c-chrome-text);
   font-size: var(--fs-15);
-  font-weight: var(--fw-medium);
   white-space: nowrap;
-  transition: color var(--dur-fast) var(--ease);
+  transition: background-color var(--dur-fast) var(--ease);
 }
-.kinds__tab[aria-selected="true"] { color: var(--c-chrome-text); }
 .kinds:not(.is-ready) .kinds__tab[aria-selected="true"] { background: var(--c-chrome-active); }
 @media (hover: hover) {
-  .kinds__tab:hover { color: var(--c-chrome-text); }
+  .kinds__tab:not([aria-selected="true"]):hover { background: var(--c-chrome-hover); }
 }
 .kinds__tab:focus-visible { outline-offset: -2px; }
 .kinds-panel { padding-top: var(--s-6); }
@@ -1157,8 +1154,6 @@ button.menu__item[hidden] { display: none; }
 .kinds-more { display: flex; justify-content: center; margin-top: var(--s-16); }
 @media (max-width: 34rem) {
   .kinds-wrap { padding-bottom: var(--s-3); }
-  .kinds { flex: 1; }
-  .kinds__tab { flex: 1; justify-content: center; padding-inline: var(--s-4); }
 }
 @media (prefers-reduced-motion: reduce) {
   .kinds.is-ready .kinds__thumb, .kinds__tab { transition: none; }
