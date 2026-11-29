@@ -6,12 +6,15 @@
 # Yandex and Bing after the deploy.
 #
 # Optional: a Vercel deploy hook in the VERCEL_DEPLOY_HOOK secret is called too.
-# GitHub may start a scheduled run a few minutes late.
+# GitHub may start a scheduled run late or skip it; the Claude session that
+# scheduled the articles also starts this workflow by hand at each time.
 name: Scheduled publish
 
 on:
+  # GitHub drops many runs of busy schedules (*/15, minute 0), so the checks
+  # sit on odd minutes. Each run publishes everything that has come due.
   schedule:
-    - cron: '*/15 * * * *'
+    - cron: '4,19,34,49 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -54,9 +57,11 @@ jobs:
         env:
           HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
         run: curl -fsS -X POST "$HOOK" > /dev/null
-      # a push made with GITHUB_TOKEN doesn't start other workflows: start the Pages deploy by hand
+      # a push made with GITHUB_TOKEN doesn't start other workflows: start the Pages deploy by hand.
+      # The site is on Vercel now and that workflow is disabled, so a failure here is fine.
       - name: GitHub Pages deploy
         if: steps.due.outputs.slugs != ''
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run deploy.yml --ref main
