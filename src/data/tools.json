@@ -2228,7 +2228,7 @@
     "platforms": ["macOS", "Windows", "Linux", "Web"],
     "tags": ["open source", "design suite", "image editing", "ai", "rust"],
     "added": "2026-11-17",
-    "updated": "2026-11-17",
+    "updated": "2026-11-30",
     "summary": {
       "en": "Seventeen open-source creative apps, plus an AI studio.",
       "ru": "Семнадцать творческих приложений с открытым кодом и ИИ-студия."
@@ -2236,6 +2236,10 @@
     "description": {
       "en": "A set of native apps for image editing, vector art, video, layout, 3D texture painting, PDFs and more, free and open source, installed through one launcher. ArtCraft Studio adds AI image and video generation, paid with optional credits.",
       "ru": "Набор нативных приложений для работы с изображениями, векторной графики, видео, вёрстки, текстур для 3D, PDF и другого. Бесплатные, с открытым кодом, ставятся через один лаунчер. ArtCraft Studio добавляет генерацию картинок и видео, за неё платят необязательными кредитами."
+    },
+    "note": {
+      "en": "The applications are in early alpha, but they are developing rapidly.",
+      "ru": "Приложения в ранней альфе, но развиваются быстро."
     }
   },
   {
