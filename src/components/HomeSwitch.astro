@@ -7,10 +7,14 @@
  * hash (#articles), so it survives a reload and can be linked to; Sites
  * has no hash. Searching from the top bar switches back to Sites, because
  * that's what the finder filters.
+ *
+ * A tab with `hidden` (the private shelf) is left out of the bar until a
+ * script reveals it with `atlas:tab-reveal` ({ id }); until then its hash
+ * falls back to the first tab.
  */
 import { useTranslations, type Lang } from '~/i18n';
 
-interface Tab { id: string; label: string; count: number }
+interface Tab { id: string; label: string; count: number; hidden?: boolean }
 interface Props { tabs: Tab[]; lang: Lang }
 const { tabs, lang } = Astro.props;
 const t = useTranslations(lang);
@@ -28,6 +32,7 @@ const first = tabs[0]?.id;
         aria-controls={`panel-${tab.id}`}
         aria-selected={String(tab.id === first)}
         tabindex={tab.id === first ? 0 : -1}
+        hidden={tab.hidden}
         data-tab={tab.id}
       >
         {tab.label}
@@ -48,8 +53,10 @@ const first = tabs[0]?.id;
     const tabs = [...bar.querySelectorAll<HTMLButtonElement>('[data-tab]')];
     const thumb = bar.querySelector<HTMLElement>('[data-switch-thumb]')!;
     const panels = new Map([...document.querySelectorAll<HTMLElement>('[data-panel]')].map((p) => [p.dataset.panel!, p]));
-    const ids = tabs.map((b) => b.dataset.tab!);
-    const home = ids[0];
+    const home = tabs[0].dataset.tab!;
+    // tabs still hidden (the private shelf before access is confirmed) don't count
+    const shown = () => tabs.filter((b) => !b.hidden);
+    const ids = () => shown().map((b) => b.dataset.tab!);
 
     const place = () => {
       const on = tabs.find((b) => b.getAttribute('aria-selected') === 'true');
@@ -59,7 +66,7 @@ const first = tabs[0]?.id;
     };
 
     const select = (id: string, opts: { focus?: boolean; hash?: boolean } = {}) => {
-      if (!ids.includes(id)) id = home;
+      if (!ids().includes(id)) id = home;
       for (const b of tabs) {
         const on = b.dataset.tab === id;
         b.setAttribute('aria-selected', String(on));
@@ -85,13 +92,14 @@ const first = tabs[0]?.id;
     });
     // arrows / Home / End move between tabs (WAI-ARIA tabs, automatic activation)
     bar.addEventListener('keydown', (e) => {
-      const i = tabs.indexOf(document.activeElement as HTMLButtonElement);
+      const list = shown();
+      const i = list.indexOf(document.activeElement as HTMLButtonElement);
       if (i < 0) return;
-      const n = tabs.length;
+      const n = list.length;
       const to = { ArrowRight: (i + 1) % n, ArrowLeft: (i - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
       if (to === undefined) return;
       e.preventDefault();
-      select(ids[to], { focus: true });
+      select(list[to].dataset.tab!, { focus: true });
     });
 
     // the finder filters sites: show them when a search or filter is applied
@@ -104,6 +112,15 @@ const first = tabs[0]?.id;
     const fromHash = () => location.hash.slice(1);
     select(fromHash() || home, { hash: false });
     window.addEventListener('hashchange', () => select(fromHash() || home, { hash: false }));
+    // a hidden tab appears once access is confirmed; if the URL asked for it, open it now
+    document.addEventListener('atlas:tab-reveal', (e) => {
+      const id = (e as CustomEvent).detail?.id;
+      const b = tabs.find((x) => x.dataset.tab === id);
+      if (!b || !b.hidden) return;
+      b.hidden = false;
+      if (fromHash() === id) select(id, { hash: false });
+      else place();
+    });
     // the thumb follows the label widths once the web font has loaded
     document.fonts?.ready.then(place);
     window.addEventListener('resize', place);

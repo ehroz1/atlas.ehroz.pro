@@ -26,6 +26,8 @@ export function policyHosts({ ga4, metrika, goatcounter, preview, supabase }) {
     // accounts, collections, member counter: REST + Realtime websocket
     const host = new URL(supabase).host;
     h.connect.push(`https://${host}`, `wss://${host}`);
+    // screenshots of the private shelf: signed links to a private storage bucket
+    h.img.push(`https://${host}`);
   }
   // GoatCounter: the page view is a plain image request to <code>.goatcounter.com
   if (goatcounter) h.img.push(`https://${goatcounter}.goatcounter.com`);

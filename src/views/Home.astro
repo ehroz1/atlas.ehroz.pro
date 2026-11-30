@@ -4,6 +4,8 @@ import HeroIntro from '~/components/HeroIntro.astro';
 import HomeSwitch from '~/components/HomeSwitch.astro';
 import Gallery from '~/components/Gallery.astro';
 import ArticleCover from '~/components/ArticleCover.astro';
+import PrivateShelf from '~/components/PrivateShelf.astro';
+import { BACKEND } from '~/lib/backend';
 import { getTools, getCategories } from '~/lib/data';
 import { getArticles } from '~/lib/articles';
 import { getPage } from '~/lib/routes';
@@ -24,6 +26,8 @@ const iso = (x: Date) => x.toISOString().slice(0, 10);
 const tabs = [
   { id: 'sites', label: t('nav.sites'), count: tools.length },
   { id: 'articles', label: t('nav.blog'), count: articles.length },
+  // the private shelf: hidden for everyone; revealed in the browser for accounts with access (PrivateShelf)
+  { id: 'private', label: t('nav.private'), count: BACKEND.enabled ? 1 : 0, hidden: true },
 ].filter((tab) => tab.count > 0);
 ---
 <Base lang={lang} entry={entry} nodes={[itemList(url, entry.heading[lang], tools, lang)]} pageExtra={{ mainEntity: { '@id': url + '#itemlist' } }} scenicFooter>
@@ -51,6 +55,7 @@ const tabs = [
         </ul>
         <p class="kinds-more"><a class="btn" href={u('/blog', lang)}>{t('article.all')}</a></p>
       </div>
+      {BACKEND.enabled && <div slot="private"><PrivateShelf lang={lang} categories={categories} /></div>}
     </HomeSwitch>
   </div>
 </Base>

@@ -1149,6 +1149,14 @@ button.menu__item[hidden] { display: none; }
   .kinds__tab:not([aria-selected="true"]):hover { background: var(--c-chrome-hover); }
 }
 .kinds__tab:focus-visible { outline-offset: -2px; }
+.kinds__tab[hidden] { display: none; }
+/* Private shelf (home, "Private" tab): a quiet line above the same card grid */
+.private__bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-6); margin-bottom: var(--s-6); }
+.private__lead { display: flex; align-items: center; gap: var(--s-2); flex: 1 1 20rem; margin: 0; }
+.private__lead svg { width: 16px; height: 16px; flex: none; }
+.private__q { flex: 0 1 18rem; }
+.private__q[hidden], .private__state[hidden] { display: none; }
+.private__state:empty { display: none; }
 .kinds-panel { padding-top: var(--s-6); }
 .kinds-panel .home-grid { padding-top: 0; }
 .kinds-more { display: flex; justify-content: center; margin-top: var(--s-16); }

@@ -13,8 +13,8 @@
 const SB = 'https://uqfsxipvbccporjtsfoi.supabase.co';
 const SB_KEY = 'sb_publishable_RWIWeSUBKWz4dGs35_b96w_pAT-HjV9';
 const SB_STORE = 'sb-uqfsxipvbccporjtsfoi-auth-token';
-const TABS = ['overview', 'subs', 'comments', 'sites', 'articles', 'users', 'newsletter', 'services'];
-const NEEDS_DB = new Set(['overview', 'subs', 'comments', 'users']);
+const TABS = ['overview', 'subs', 'comments', 'sites', 'articles', 'private', 'users', 'newsletter', 'services'];
+const NEEDS_DB = new Set(['overview', 'subs', 'comments', 'users', 'private']);
 const SITE = location.pathname.replace(/admin\/?.*$/, ''); // "/" or "/atlas.ehroz.pro/"
 const panel = { admin: null, tools: null, fromSubmission: null };
 
@@ -232,6 +232,7 @@ async function openTab(name) {
     if (name === 'comments') await renderComments();
     if (name === 'users') await renderUsers();
     if (name === 'articles') await window.renderArticles?.();
+    if (name === 'private') await window.renderPrivate?.();
     if (name === 'newsletter') await renderNewsletter();
     if (name === 'services') await renderServices();
   } catch (e) { clearSkeletons(); fail(e); }

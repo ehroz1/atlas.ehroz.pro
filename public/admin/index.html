@@ -12,6 +12,7 @@
 <script src="admin.js" defer></script>
 <script src="admin-panel.js" defer></script>
 <script src="admin-articles.js" defer></script>
+<script src="admin-private.js" defer></script>
 </head>
 <body>
 
@@ -38,6 +39,7 @@
   <a href="#comments" data-tab="comments">Комментарии <span class="count" data-count="comments_pending"></span></a>
   <a href="#sites" data-tab="sites">Сайты</a>
   <a href="#articles" data-tab="articles">Статьи</a>
+  <a href="#private" data-tab="private">Личное</a>
   <a href="#users" data-tab="users">Пользователи</a>
   <a href="#newsletter" data-tab="newsletter">Рассылка</a>
   <a href="#services" data-tab="services">Сервисы</a>
@@ -387,6 +389,95 @@
 </section>
 
 </div><!-- /tab-articles -->
+
+<div class="tab" id="tab-private" hidden>
+
+<section id="pv-list">
+  <div class="toolbar">
+    <h1 class="grow">Личное</h1>
+    <input id="pv-q" type="search" placeholder="Поиск по названию, адресу, тегам…" aria-label="Поиск">
+    <button class="btn primary" id="pv-add" type="button">+ Добавить сайт</button>
+  </div>
+  <p class="muted">Закрытая подборка: вкладка «Личное» на главной видна только администратору и почтам из списка доступа ниже. Сайты хранятся в Supabase, а не в репозитории, поэтому не попадают ни в сборку, ни в поиск, ни в API. Изменения видны сразу, без публикации.</p>
+  <p class="notice" id="pv-setup" hidden>Таблиц ещё нет: выполните <code>supabase/006_private_sites.sql</code> в Supabase → SQL Editor и обновите страницу.</p>
+  <p class="muted" id="pv-count"></p>
+  <div id="pv-rows" class="rows" aria-live="polite"></div>
+</section>
+
+<section id="pv-edit" class="panel" hidden>
+  <button class="link" id="pv-back" type="button">← К списку</button>
+  <h1 id="pv-title">Новый сайт</h1>
+  <form id="pv-form" novalidate>
+    <div class="grid2">
+      <label>Адрес сайта *
+        <input name="url" type="url" required placeholder="https://example.com">
+      </label>
+      <label>Название *
+        <input name="name" required maxlength="120" placeholder="Example">
+      </label>
+      <label>Категория
+        <select name="category"><option value="">Без категории</option></select>
+      </label>
+      <label>Цена
+        <select name="pricing">
+          <option value="">Не указывать</option>
+          <option value="free">Бесплатно</option>
+          <option value="freemium">Бесплатно + платный тариф</option>
+          <option value="paid">Платно</option>
+        </select>
+      </label>
+    </div>
+    <label>Коротко (строка на карточке)
+      <input name="summary" maxlength="200" placeholder="Одна строка, ~60 символов">
+    </label>
+    <label>Заметка
+      <textarea name="note" rows="2" maxlength="500" placeholder="Зачем сохранил, логин от демо, что посмотреть…"></textarea>
+    </label>
+    <label>Теги (через запятую, для поиска)
+      <input name="tags" placeholder="дизайн, вдохновение">
+    </label>
+    <fieldset class="checks">
+      <legend>Отметки</legend>
+      <label class="check"><input name="pinned" type="checkbox"> Закрепить наверху</label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Скриншот</legend>
+      <div class="shot-row">
+        <img id="pv-shot-preview" alt="" hidden>
+        <div>
+          <p class="muted">Хранится в закрытом хранилище Supabase. Обрежется до 16:10 (1440×900). Без картинки карточка покажет домен.</p>
+          <div class="file-row">
+            <input id="pv-shot-file" class="file-input" type="file" accept="image/png,image/jpeg,image/webp">
+            <label for="pv-shot-file" class="btn file-btn">Выбрать картинку</label>
+            <button class="btn danger" id="pv-shot-remove" type="button" hidden>Убрать</button>
+          </div>
+        </div>
+      </div>
+    </fieldset>
+
+    <p id="pv-error" class="error" role="alert"></p>
+    <div class="actions">
+      <button class="btn primary" type="submit" id="pv-save">Сохранить</button>
+      <button class="btn" type="button" id="pv-cancel">Отмена</button>
+      <span class="grow"></span>
+      <button class="btn danger" type="button" id="pv-delete" hidden>Удалить сайт</button>
+    </div>
+  </form>
+</section>
+
+<section id="pv-access">
+  <h2>Кто видит</h2>
+  <p class="muted">Администраторы видят «Личное» всегда. Чтобы открыть подборку кому-то ещё, впишите почту, под которой человек входит на сайте (Google или ссылка на почту). Смотреть можно, менять — нет.</p>
+  <form id="pv-access-form" class="toolbar">
+    <input id="pv-access-email" type="email" required placeholder="name@example.com" aria-label="Почта">
+    <input id="pv-access-note" type="text" maxlength="200" placeholder="Кто это (необязательно)" aria-label="Заметка">
+    <button class="btn primary" type="submit">Дать доступ</button>
+  </form>
+  <div id="pv-access-rows" class="rows"></div>
+</section>
+
+</div><!-- /tab-private -->
 
 <div class="tab" id="tab-users" hidden>
   <section>

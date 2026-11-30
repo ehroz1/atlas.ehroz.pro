@@ -1,0 +1,142 @@
+---
+/**
+ * Home, "Private" tab: a closed shelf of sites that only the admin and the
+ * emails given access in /admin/ (Личное) can see.
+ *
+ * Nothing about these sites is in the static build. For guests the panel is
+ * an empty shell and the tab stays hidden. In a browser that has signed in
+ * before, the script asks Supabase can_see_private(); only on "yes" does it
+ * reveal the tab (HomeSwitch, `atlas:tab-reveal`) and load the rows and the
+ * signed screenshot links. Row level security does the real gatekeeping:
+ * see supabase/006_private_sites.sql.
+ */
+import { loc, useTranslations, type Lang } from '~/i18n';
+import type { Category } from '~/lib/data';
+
+interface Props { lang: Lang; categories: Category[] }
+const { lang, categories } = Astro.props;
+const t = useTranslations(lang);
+const labels = {
+  cats: Object.fromEntries(categories.map((c) => [c.id, loc(c.data.name, lang)])),
+  pricing: { free: t('pricing.free'), freemium: t('pricing.freemium'), paid: t('pricing.paid') },
+  loading: t('private.loading'),
+  empty: t('private.empty'),
+  error: t('private.error'),
+};
+---
+<div class="home-grid private" data-private data-labels={JSON.stringify(labels)}>
+  <div class="private__bar">
+    <p class="private__lead t-secondary t-small">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="9" width="12" height="8" rx="2"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9"/></svg>
+      {t('private.lead')}
+    </p>
+    <input class="input private__q" type="search" placeholder={t('private.search')} aria-label={t('private.search')} data-private-q hidden>
+  </div>
+  <p class="private__state t-secondary" data-private-state role="status" aria-live="polite"></p>
+  <div class="cards" data-private-cards></div>
+</div>
+
+<script>
+  import { enabled, maybeSignedIn, sb } from '~/scripts/backend';
+
+  interface Row {
+    id: string; url: string; name: string; summary: string | null; note: string | null;
+    category: string | null; pricing: 'free' | 'freemium' | 'paid' | null; tags: string[]; shot: string | null;
+  }
+
+  const root = document.querySelector<HTMLElement>('[data-private]');
+  if (root && enabled && maybeSignedIn()) {
+    const L = JSON.parse(root.dataset.labels!);
+    const state = root.querySelector<HTMLElement>('[data-private-state]')!;
+    const grid = root.querySelector<HTMLElement>('[data-private-cards]')!;
+    const q = root.querySelector<HTMLInputElement>('[data-private-q]')!;
+    const domain = (u: string) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
+    const h = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string) => {
+      const n = document.createElement(tag);
+      if (cls) n.className = cls;
+      if (text != null) n.textContent = text;
+      return n;
+    };
+
+    const card = (r: Row, src: string | undefined) => {
+      const wrap = h('div', 'card-wrap');
+      wrap.dataset.q = [r.name, domain(r.url), r.summary, r.note, ...(r.tags ?? [])].join(' ').toLowerCase();
+      const a = h('a', 'card');
+      a.href = r.url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      const media = h('div', 'card__media');
+      if (src) {
+        const img = h('img', 'card__shot');
+        img.src = src;
+        img.alt = '';
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        img.referrerPolicy = 'no-referrer';
+        media.append(img);
+      } else {
+        const f = h('div', 'shot-fallback', domain(r.url));
+        f.setAttribute('aria-hidden', 'true');
+        media.append(f);
+      }
+      if (r.pricing && L.pricing[r.pricing]) media.append(h('span', 'card__badge card__badge--price', L.pricing[r.pricing]));
+      const cap = h('div', 'card__caption');
+      const row = h('div', 'card__row');
+      row.append(h('span', 'card__name', r.name));
+      if (r.category && L.cats[r.category]) row.append(h('span', 'card__category', L.cats[r.category]));
+      cap.append(row, h('p', 'card__summary', r.summary || domain(r.url)));
+      if (r.note) cap.append(h('p', 'card__note', r.note));
+      a.append(media, cap);
+      wrap.append(a);
+      return wrap;
+    };
+
+    let loaded = false;
+    const load = async () => {
+      if (loaded) return;
+      loaded = true;
+      state.textContent = L.loading;
+      try {
+        const db = await sb();
+        const { data, error } = await db.from('private_sites').select('*')
+          .order('pinned', { ascending: false }).order('created_at', { ascending: false });
+        if (error) throw error;
+        const rows = (data ?? []) as Row[];
+        const paths = rows.map((r) => r.shot).filter((p): p is string => !!p);
+        const urls = new Map<string, string>();
+        if (paths.length) {
+          const { data: signed } = await db.storage.from('private-shots').createSignedUrls(paths, 6 * 3600);
+          for (const s of signed ?? []) if (s.path && s.signedUrl) urls.set(s.path, s.signedUrl);
+        }
+        grid.replaceChildren(...rows.map((r) => card(r, r.shot ? urls.get(r.shot) : undefined)));
+        state.textContent = rows.length ? '' : L.empty;
+        state.hidden = !!rows.length;
+        q.hidden = rows.length < 7;
+      } catch {
+        loaded = false;
+        state.textContent = L.error;
+      }
+    };
+
+    q.addEventListener('input', () => {
+      const v = q.value.trim().toLowerCase();
+      for (const c of grid.children as HTMLCollectionOf<HTMLElement>) c.hidden = !!v && !c.dataset.q!.includes(v);
+    });
+
+    (async () => {
+      try {
+        const db = await sb();
+        const { data: s } = await db.auth.getSession();
+        if (!s.session) return;
+        const { data: ok } = await db.rpc('can_see_private');
+        if (ok !== true) return;
+        document.dispatchEvent(new CustomEvent('atlas:tab-reveal', { detail: { id: 'private' } }));
+        // fetch when the tab is first opened (or right away if the URL is #private)
+        const panel = root.closest<HTMLElement>('[data-panel]');
+        if (panel && !panel.hidden) load();
+        else if (panel) new MutationObserver((_, obs) => { if (!panel.hidden) { obs.disconnect(); load(); } })
+          .observe(panel, { attributes: true, attributeFilter: ['hidden'] });
+      } catch {}
+    })();
+  }
+</script>
