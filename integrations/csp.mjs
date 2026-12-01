@@ -39,7 +39,9 @@ export function policyHosts({ ga4, metrika, goatcounter, preview, supabase }) {
   if (metrika) {
     h.script.push('https://mc.yandex.ru', 'https://mc.yandex.com', 'https://yastatic.net');
     // yandex.ru/an/mapuid/…: Metrika's cookie-sync pixel
-    h.img.push('https://mc.yandex.ru', 'https://mc.yandex.com', 'https://yandex.ru', 'https://yandex.com');
+    // cm.g.doubleclick.net/pixel: Metrika's second cookie-sync pixel. Blocked, it
+    // only filled the console with CSP errors on every page (after consent).
+    h.img.push('https://mc.yandex.ru', 'https://mc.yandex.com', 'https://yandex.ru', 'https://yandex.com', 'https://cm.g.doubleclick.net');
     h.connect.push('https://mc.yandex.ru', 'https://mc.yandex.com');
     h.frame.push('blob:', 'https://mc.yandex.ru', 'https://mc.yandex.com');
   }

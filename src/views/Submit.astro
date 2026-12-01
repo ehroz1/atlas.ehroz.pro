@@ -126,6 +126,14 @@ const msg = { sent: t('submit.sent'), failed: t('submit.failed'), tooMany: t('su
   photos?.addEventListener('change', () => {
     if (fileName) fileName.textContent = photos.files?.length ? Array.from(photos.files, (f) => f.name).join(', ') : fileName.dataset.empty ?? '';
   });
+  // Arrived from a search that found nothing (?q=…): a domain goes into
+  // Link, anything else into Name, so the visitor doesn't type it again.
+  const q = new URLSearchParams(location.search).get('q')?.trim().slice(0, 200);
+  if (q && form) {
+    const looksLikeUrl = /^(https?:\/\/)?[^\s/]+\.[a-z]{2,}(\/\S*)?$/i.test(q);
+    const target = form.querySelector<HTMLInputElement>(looksLikeUrl ? '#url' : '[name="name"]');
+    if (target && !target.value) target.value = q;
+  }
   urlInput?.addEventListener('blur', normalizeUrl);
   urlInput?.addEventListener('input', () => { urlInput.setCustomValidity(''); urlInput.removeAttribute('aria-invalid'); });
   form?.querySelectorAll<HTMLButtonElement>('[data-channel]').forEach((b) =>
