@@ -110,7 +110,7 @@ see [ADMIN.md](ADMIN.md), in Russian). By hand:
   (`src/lib/related.ts`), so good tags matter.
 - "New" goes on the `NEW_MAX` (6) most recent sites added in the last
   `NEW_DAYS` (14) days, by `added` and then by position in `tools.json`.
-- "Viewed" marks and the "Feeling lucky" button in search work per browser
+- "Viewed" marks and the "Random site" button in search work per browser
   (`localStorage`), no server needed.
 
 ## Feeds and sharing

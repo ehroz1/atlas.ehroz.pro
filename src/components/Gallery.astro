@@ -25,8 +25,12 @@ interface Props {
   ordered?: boolean;
   /** one line under each card's summary, by site id (e.g. "Place 1 · 120 views") */
   notes?: Record<string, string>;
+  /** category + price chips right above the grid that filter it in place (home) */
+  quick?: boolean;
+  /** show this many cards, then the next batch as the visitor scrolls (0 = all) */
+  pageSize?: number;
 }
-const { tools, categories, current, lang = defaultLang, filters = true, promote = false, controls = false, ordered = false, notes } = Astro.props;
+const { tools, categories, current, lang = defaultLang, filters = true, promote = false, controls = false, ordered = false, notes, quick = false, pageSize = 0 } = Astro.props;
 const t = useTranslations(lang);
 const names = new Map(categories.map((c) => [c.id, loc(c.data.name, lang)]));
 const countText = (n: number) => t(`results.count.${plural(lang, n)}`, { count: n });
@@ -54,6 +58,15 @@ const facetGroups = [
   },
   { facet: 'platform', title: t('search.facet.platform'), options: platformList },
 ];
+// Quick filters above the grid (home): the same filters as the search panel.
+const quickCats = categories
+  .map((c) => ({ id: c.id, label: loc(c.data.name, lang), count: howMany((x) => x.data.category === c.id) }))
+  .filter((o) => o.count > 0);
+const quickPrices = (['free', 'freemium'] as const)
+  .map((p) => ({ id: p, label: t(`pricing.${p}`), count: howMany((x) => x.data.pricing === p) }))
+  .filter((o) => o.count > 0);
+// "Nothing matches": a way out to the biggest categories
+const topCats = [...quickCats].sort((a, b) => b.count - a.count).slice(0, 4);
 const sorts = [
   { id: 'random', label: t('sort.random') },
   { id: 'new', label: t('sort.new') },
@@ -107,6 +120,26 @@ const sorts = [
     )}
   </div>
 
+  {/* Quick filters: one category at a time (or All) and Free / Free plan.
+      They drive the same filters as the search panel (atlas:facet), so the
+      header badge, ?category= in the URL and these chips stay in step.
+      Buttons do nothing without JavaScript, so the bar starts hidden. */}
+  {quick && (
+    <div class="quickbar" data-quickbar hidden>
+      <ul class="chips chips--scroll" role="list" aria-label={t('filter.label')}>
+        <li><button class="chip" type="button" aria-pressed="true" data-quick-cat="">{t('filter.all')}</button></li>
+        {quickCats.map((o) => (
+          <li><button class="chip" type="button" aria-pressed="false" data-quick-cat={o.id}>{o.label}<span class="chip__count">{o.count}</span></button></li>
+        ))}
+      </ul>
+      <div class="chips quickbar__price" role="group" aria-label={t('filter.pricing')}>
+        {quickPrices.map((o) => (
+          <button class="chip" type="button" aria-pressed="false" data-quick-price={o.id}>{o.label}<span class="chip__count">{o.count}</span></button>
+        ))}
+      </div>
+    </div>
+  )}
+
   {/* What the grid shows right now, with a way back: only visible while a
       query, filters or the "Saved" view narrow it down. */}
   <div class="results-bar" data-results-bar hidden
@@ -120,7 +153,7 @@ const sorts = [
       {t('prefs.active')} <a class="link" href={u('/account', lang) + '#prefs'}>{t('prefs.change')}</a>
     </p>
   )}
-  <div class="cards" data-cards data-prefs-sort={promote ? '' : undefined} data-ordered={ordered ? '' : undefined}>
+  <div class="cards" data-cards data-prefs-sort={promote ? '' : undefined} data-ordered={ordered ? '' : undefined} data-page={pageSize || undefined}>
     {tools.map((tool, i) => (
       <ToolCard tool={tool} categoryName={names.get(tool.data.category)!} lang={lang} hideCategory={!!current}
         eager={ordered && i < 3} rank={notes?.[tool.id]} />
@@ -136,7 +169,7 @@ const sorts = [
       random places inside a window of ranks that depends on the visit:
         1st visit → places 1–6, 2nd → 4–12, 3rd and later → 6–21.
       A visit = a browser session; reloading in the same tab doesn't count. */}
-  <script is:inline define:vars={{ promote, ordered }}>
+  <script is:inline define:vars={{ promote, ordered, pageSize }}>
     (function () {
       if (ordered) return;
       var grid = document.currentScript.previousElementSibling;
@@ -232,6 +265,9 @@ const sorts = [
       }
 
       cards.forEach(function (c) { grid.appendChild(c); });
+      // only the first page is shown; the rest appear as the visitor scrolls
+      // (script below). Without JavaScript every card stays visible.
+      if (pageSize) cards.forEach(function (c, i) { if (i >= pageSize) c.hidden = true; });
       cards.slice(0, 3).forEach(function (c) {
         var img = c.querySelector('img');
         if (img) { img.loading = 'eager'; img.setAttribute('fetchpriority', 'high'); }
@@ -239,10 +275,27 @@ const sorts = [
     })();
   </script>
 
+  {/* the next batch loads as this comes into view; the button is for
+      keyboards and for browsers without IntersectionObserver */}
+  {pageSize > 0 && (
+    <div class="more" data-more hidden>
+      <button class="btn" type="button" data-more-btn>{t('results.more')}</button>
+    </div>
+  )}
+
   <div class="empty" data-empty hidden>
     <p class="empty__title">{t('results.empty.title')}</p>
     <p>{t('results.empty.body')}</p>
     <button class="btn btn--sm mt-2" type="button" data-search-reset>{t('results.empty.reset')}</button>
+    {/* a search that finds nothing is a site we don't have yet: offer the form,
+        with the query filled in (Submit.astro reads ?q=) */}
+    <div class="empty__links">
+      <a class="btn btn--solid btn--sm" href={u('/submit', lang)} data-suggest-link>{t('results.empty.suggest')}</a>
+      <p class="t-small">{t('results.empty.browse')}</p>
+      <ul class="chips" role="list">
+        {topCats.map((o) => <li><a class="chip" href={u(`/category/${o.id}`, lang)}>{o.label}</a></li>)}
+      </ul>
+    </div>
   </div>
   <div class="empty" data-saved-empty hidden>
     <p class="empty__title">{t('saved.empty.title')}</p>
@@ -292,8 +345,18 @@ const sorts = [
     let savedOnly = new URLSearchParams(location.search).get('saved') === '1';
     const savedEmpty = document.querySelector<HTMLElement>('[data-saved-empty]');
 
-    const apply = (detail?: { ids: Set<string>; q: string; filters?: number }) => {
+    /* Paging: data-page cards at first, one more batch each time the
+       "Show more" block comes near the viewport. A new search, filter,
+       sort or the Saved view starts again from the first batch. */
+    const PAGE = Number(grid.dataset.page) || 0;
+    let limit = PAGE;
+    const more = document.querySelector<HTMLElement>('[data-more]');
+    const suggest = document.querySelector<HTMLAnchorElement>('[data-suggest-link]');
+    const suggestBase = suggest?.getAttribute('href') ?? '';
+
+    const apply = (detail?: { ids: Set<string>; q: string; filters?: number }, keepPage = false) => {
       if (detail) current = detail;
+      if (!keepPage) limit = PAGE;
       const { ids, q } = current;
       const saved: string[] = (window as any).__atlasSaved?.() ?? [];
       const nq = normalize(q);
@@ -307,13 +370,16 @@ const sorts = [
       // cards hidden from the "⋯" menu: still listed, but after all the others
       const dismissed: string[] = grid.hasAttribute('data-ordered') ? [] : ((window as any).__atlasHidden?.() ?? []);
       const kept = (c: HTMLElement) => !dismissed.includes(c.dataset.id!);
-      grid.append(
+      const visible = [
         ...pinned(lead.filter(kept)),
         ...pinned(rest.filter(kept)),
         ...[...lead, ...rest].filter((c) => !kept(c)),
-        ...order.filter((c) => c.hidden),
-      );
+      ];
+      grid.append(...visible, ...order.filter((c) => c.hidden));
       const shown = lead.length + rest.length;
+      if (limit) visible.forEach((c, i) => { c.hidden = i >= limit; });
+      if (more) more.hidden = !limit || shown <= limit;
+      if (suggest) suggest.href = suggestBase + (q.trim() ? '?q=' + encodeURIComponent(q.trim()) : '');
       document.dispatchEvent(new CustomEvent('atlas:shown', { detail: shown }));
       let countText = '';
       if (count) {
@@ -342,6 +408,32 @@ const sorts = [
       grid.hidden = shown === 0;
       document.querySelectorAll('[data-saved-toggle]').forEach((b) => b.setAttribute('aria-pressed', String(savedOnly)));
     };
+    // next batch: keep the current order, filters and query, just show more
+    const showMore = () => {
+      if (!limit || !more || more.hidden) return;
+      limit += PAGE;
+      apply(undefined, true);
+    };
+    if (more) {
+      more.querySelector('[data-more-btn]')?.addEventListener('click', () => {
+        const first = grid.querySelectorAll<HTMLElement>('[data-card]:not([hidden])').length;
+        showMore();
+        // keyboard: move focus to the first new card
+        grid.querySelectorAll<HTMLElement>('[data-card]:not([hidden]) > a')[first]?.focus();
+      });
+      // the first batch is already on the page: mark the button state now
+      more.hidden = !PAGE || grid.querySelectorAll('[data-card]:not([hidden])').length >= grid.querySelectorAll('[data-card]').length;
+      if ('IntersectionObserver' in window) {
+        const io = new IntersectionObserver((entries) => {
+          if (!entries.some((e) => e.isIntersecting)) return;
+          showMore();
+          // still in reach after the batch (tall screen)? observing again re-checks
+          io.unobserve(more);
+          requestAnimationFrame(() => io.observe(more));
+        }, { rootMargin: '900px 0px 900px 0px' }); // also above: End key jumps past it
+        io.observe(more);
+      }
+    }
     const setSavedOnly = (on: boolean) => {
       savedOnly = on;
       const url = new URL(location.href);
@@ -443,5 +535,42 @@ const sorts = [
     document.querySelector('[data-search-reset]')?.addEventListener('click', () => {
       document.dispatchEvent(new Event('atlas:reset'));
     });
+
+    // ---- quick filters above the grid (home) ---------------------------
+    const quick = document.querySelector<HTMLElement>('[data-quickbar]');
+    if (quick) {
+      quick.hidden = false;
+      const facets = () => (window as any).__atlasFacets?.() ?? { category: [], pricing: [], platform: [] };
+      const facet = (f: string, id: string, on: boolean) =>
+        document.dispatchEvent(new CustomEvent('atlas:facet', { detail: { facet: f, id, on } }));
+      const syncQuick = () => {
+        const f = facets();
+        quick.querySelectorAll<HTMLElement>('[data-quick-cat]').forEach((b) => {
+          const id = b.dataset.quickCat!;
+          b.setAttribute('aria-pressed', String(id ? f.category.includes(id) : f.category.length === 0));
+        });
+        quick.querySelectorAll<HTMLElement>('[data-quick-price]').forEach((b) =>
+          b.setAttribute('aria-pressed', String(f.pricing.includes(b.dataset.quickPrice!))));
+      };
+      quick.addEventListener('click', (e) => {
+        const b = (e.target as HTMLElement).closest<HTMLElement>('[data-quick-cat], [data-quick-price]');
+        if (!b) return;
+        const f = facets();
+        if (b.dataset.quickPrice !== undefined) {
+          const id = b.dataset.quickPrice;
+          facet('pricing', id, !f.pricing.includes(id));
+        } else {
+          // one category at a time: picking one drops the others; picking it again (or All) shows all
+          const id = b.dataset.quickCat!;
+          const was = f.category.includes(id);
+          f.category.filter((c: string) => c !== id).forEach((c: string) => facet('category', c, false));
+          if (id) facet('category', id, !was);
+          b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        }
+        syncQuick();
+      });
+      document.addEventListener('atlas:filter', syncQuick);
+      syncQuick();
+    }
   }
 </script>

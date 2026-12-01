@@ -2,6 +2,7 @@
 import { u } from '~/lib/url';
 import { Image } from 'astro:assets';
 import Base from '~/layouts/Base.astro';
+import SuggestCta from '~/components/SuggestCta.astro';
 import ToolCard from '~/components/ToolCard.astro';
 import Comments from '~/components/Comments.astro';
 import { getTools, getCategories, domainOf, type Tool } from '~/lib/data';
@@ -161,6 +162,8 @@ const pricing = [t(`pricing.${d.pricing}`), d.openSource ? t('pricing.openSource
         </div>
       </section>
     )}
+
+    <SuggestCta lang={lang} />
   </div>
 </Base>
 

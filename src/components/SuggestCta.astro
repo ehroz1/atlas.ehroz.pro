@@ -1,0 +1,21 @@
+---
+/**
+ * "Know a site that belongs here? → Suggest a site". Placed after lists of
+ * sites (home grid, category pages, the end of a site's page), so the
+ * submit form is reachable on phones without scrolling back up to the
+ * header or opening the menu.
+ */
+import { u } from '~/lib/url';
+import { useTranslations, type Lang } from '~/i18n';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+---
+<aside class="suggest-cta" aria-label={t('suggest.link')}>
+  <div class="suggest-cta__text">
+    <p class="suggest-cta__title">{t('suggest.title')}</p>
+    <p class="t-secondary t-small">{t('suggest.body')}</p>
+  </div>
+  <a class="btn btn--solid" href={u('/submit', lang)} data-track-submit-cta>{t('suggest.link')}</a>
+</aside>

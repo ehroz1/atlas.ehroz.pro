@@ -3,6 +3,7 @@ import Base from '~/layouts/Base.astro';
 import HeroIntro from '~/components/HeroIntro.astro';
 import HomeSwitch from '~/components/HomeSwitch.astro';
 import Gallery from '~/components/Gallery.astro';
+import SuggestCta from '~/components/SuggestCta.astro';
 import ArticleCover from '~/components/ArticleCover.astro';
 import PrivateShelf from '~/components/PrivateShelf.astro';
 import { BACKEND } from '~/lib/backend';
@@ -35,7 +36,8 @@ const tabs = [
     <HeroIntro tools={tools} categoryCount={categories.length} lang={lang} />
     <HomeSwitch tabs={tabs} lang={lang}>
       <div class="home-grid" slot="sites">
-        <Gallery tools={tools} categories={categories} filters={false} promote lang={lang} />
+        <Gallery tools={tools} categories={categories} filters={false} promote quick pageSize={24} lang={lang} />
+        <SuggestCta lang={lang} />
       </div>
       <div class="home-grid" slot="articles">
         <ul class="post-grid" role="list">
