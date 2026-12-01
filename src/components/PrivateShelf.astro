@@ -79,11 +79,14 @@ const labels = {
         f.setAttribute('aria-hidden', 'true');
         media.append(f);
       }
-      if (r.pricing && L.pricing[r.pricing]) media.append(h('span', 'card__badge card__badge--price', L.pricing[r.pricing]));
+
       const cap = h('div', 'card__caption');
       const row = h('div', 'card__row');
       row.append(h('span', 'card__name', r.name));
-      if (r.category && L.cats[r.category]) row.append(h('span', 'card__category', L.cats[r.category]));
+      const meta = h('span', 'card__meta');
+      if (r.category && L.cats[r.category]) meta.append(h('span', 'card__category', L.cats[r.category]));
+      if (r.pricing && L.pricing[r.pricing]) meta.append(h('span', 'card__price', L.pricing[r.pricing]));
+      if (meta.childNodes.length) row.append(meta);
       cap.append(row, h('p', 'card__summary', r.summary || domain(r.url)));
       if (r.note) cap.append(h('p', 'card__note', r.note));
       a.append(media, cap);

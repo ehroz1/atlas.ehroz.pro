@@ -75,6 +75,7 @@ const index = {
     platform: t('search.facet.platform'),
     sites: t('search.sites'),
     none: t('search.none'),
+    suggest: t('suggest.link'),
     placeholder: t('search.placeholder'),
     tabSites: t('search.sites'),
     tabCategories: t('nav.categories'),
@@ -162,6 +163,11 @@ const section = path === '/wall' ? 'wall' : path === '/' || ['/tool/', '/categor
     <div class="bar-group bar-group--end">
       <a class="btn btn--bar btn--chrome bar-submit" href={u('/submit', lang)} aria-current={path === '/submit' ? 'page' : undefined}>
         <span class="only-wide">{t('nav.submit')}</span><span class="only-narrow">{t('nav.submitShort')}</span>
+      </a>
+      {/* on narrow screens the labelled button above is hidden: a "+" keeps "Submit a site" one tap away on every page */}
+      <a class="bar-icon bar-submit-icon" href={u('/submit', lang)} aria-label={t('nav.submit')} title={t('nav.submit')}
+        aria-current={path === '/submit' ? 'page' : undefined}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
       </a>
       {enabled && (
         <a class="bar-icon bar-account" href={u('/account', lang)} data-account-btn
@@ -388,7 +394,7 @@ const section = path === '/wall' ? 'wall' : path === '/' || ['/tool/', '/categor
                   <span class="finder__result-meta">${esc(h.categoryName)} · ${esc(h.summary)}</span></span></a>`,
               )
               .join('')
-          : `<p class="finder__empty">${esc(S.none)}</p>`;
+          : `<p class="finder__empty">${esc(S.none)} <a class="link" href="${pageUrl('submit', '?q=' + encodeURIComponent(state.q.trim()))}">${esc(S.suggest)}</a></p>`;
       } else if (resultTab === 'articles') {
         list = posts.length
           ? posts
@@ -415,13 +421,17 @@ const section = path === '/wall' ? 'wall' : path === '/' || ['/tool/', '/categor
       return;
     }
     pane.setAttribute('aria-label', S[facet]);
-    pane.innerHTML =
-      data.facets[facet]
-        .map(
-          (o) => `<button class="finder__option" type="button" aria-pressed="${state[facet].has(o.id)}" data-option="${esc(o.id)}">
-            ${CHECK}<span>${esc(o.label)}</span><span class="finder__count">${o.count}</span></button>`,
-        )
-        .join('');
+    // One Tab stop for the whole list (the first picked option, else the
+    // first one); arrows move inside it. Without this, Tab from the field
+    // walked through 20+ category buttons before leaving the panel.
+    const opts = data.facets[facet];
+    const stop = Math.max(0, opts.findIndex((o) => state[facet].has(o.id)));
+    pane.innerHTML = opts
+      .map(
+        (o, i) => `<button class="finder__option" type="button" aria-pressed="${state[facet].has(o.id)}" tabindex="${i === stop ? 0 : -1}" data-option="${esc(o.id)}">
+          ${CHECK}<span>${esc(o.label)}</span><span class="finder__count">${o.count}</span></button>`,
+      )
+      .join('');
   }
 
   function update() {
@@ -506,7 +516,7 @@ const section = path === '/wall' ? 'wall' : path === '/' || ['/tool/', '/categor
     emit();
   });
 
-  // Feeling lucky: a random site among what the query and filters match
+  // Random site: one among what the query and filters match
   // (everything when nothing is set). Sites not opened yet come first.
   luckyBtn.addEventListener('click', () => {
     flush();
@@ -613,7 +623,21 @@ const section = path === '/wall' ? 'wall' : path === '/' || ['/tool/', '/categor
     }
     renderBar();
     opt.setAttribute('aria-pressed', String(set.has(id)));
+    pane.querySelectorAll<HTMLButtonElement>('[data-option]').forEach((x) => { x.tabIndex = x === opt ? 0 : -1; });
     if (inPlace()) emit();
+  });
+  // arrows / Home / End move between the options (roving tabindex, see renderPane)
+  pane.addEventListener('keydown', (e) => {
+    const cur = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-option]');
+    if (!cur) return;
+    const all = [...pane.querySelectorAll<HTMLButtonElement>('[data-option]')];
+    const i = all.indexOf(cur);
+    const to = { ArrowDown: i + 1, ArrowRight: i + 1, ArrowUp: i - 1, ArrowLeft: i - 1, Home: 0, End: all.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    const next = all[(to + all.length) % all.length];
+    all.forEach((x) => { x.tabIndex = x === next ? 0 : -1; });
+    next.focus();
   });
   // A click outside the search, or tabbing out of it, folds the panel away.
   document.addEventListener('pointerdown', (e) => {

@@ -814,6 +814,8 @@ button.menu__item[hidden] { display: none; }
 
 .only-wide { display: inline; }
 .only-narrow { display: none; }
+/* "+" (Submit a site): only where the labelled button is hidden */
+.bar-submit-icon { display: none; }
 
 @media (max-width: 52rem) {
   .site-header__inner { grid-template-columns: auto minmax(0, 1fr) auto; }
@@ -827,6 +829,7 @@ button.menu__item[hidden] { display: none; }
   .only-narrow { display: inline; }
   .bar-search .kbd { display: none; }
   .btn.bar-submit { display: none; }
+  .bar-submit-icon { display: inline-flex; }
 }
 /* keyboard hints mean nothing on touch screens */
 @media (hover: none) and (pointer: coarse) {
@@ -1412,17 +1415,6 @@ button.menu__item[hidden] { display: none; }
   color: var(--c-chrome-text);
   font-size: var(--fs-13);
 }
-/* the price ("Free", "Free plan"…) shows on hover only; on touch screens,
-   which have no hover, it stays visible */
-@media (hover: hover) {
-  .card__badge--price {
-    opacity: 0;
-    transform: translateY(-3px);
-    transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
-  }
-  .card:hover .card__badge--price,
-  .card:focus-visible .card__badge--price { opacity: 1; transform: none; }
-}
 /* left corner: "New" (white, the few newest sites only) or "Viewed" (dark) */
 .card__badge--new,
 .card__badge--seen { right: auto; left: var(--s-3); }
@@ -1437,6 +1429,10 @@ button.menu__item[hidden] { display: none; }
 .card__name { font-size: var(--fs-15); font-weight: var(--fw-medium); }
 @media (hover: hover) { .card:hover .card__name { color: var(--c-signal); } }
 .card__category { font-size: var(--fs-14); color: var(--c-text-3); white-space: nowrap; }
+/* "Design · Free": the price, same place on every screen width */
+.card__price { font-size: var(--fs-14); color: var(--c-text-3); white-space: nowrap; }
+.card__category + .card__price::before { content: "·"; margin-inline: 0.35em; }
+.card__meta { display: inline-flex; align-items: baseline; flex: none; }
 .card__summary {
   font-size: var(--fs-14);
   color: var(--c-text-2);
@@ -1942,6 +1938,46 @@ html.is-wall, html.is-wall body { overflow: hidden; height: 100%; overscroll-beh
 }
 .empty__title, .empty h1, .empty h2 { color: var(--c-text); }
 .empty--page { padding-block: var(--s-24); }
+.empty__links { display: grid; justify-items: center; gap: var(--s-3); margin-top: var(--s-2); }
+.empty__links .chips { justify-content: center; }
+
+/* Quick filters above the home grid (Gallery.astro, `quick`) */
+.quickbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s-3) var(--s-6);
+  margin-bottom: var(--s-6);
+}
+.quickbar > .chips--scroll { flex: 1 1 32rem; min-width: 0; }
+.quickbar__price { flex: none; }
+.quickbar .chip { cursor: pointer; }
+.quickbar .chip[aria-pressed="true"] { background: var(--c-text); border-color: var(--c-text); color: var(--c-text-invert); }
+.quickbar .chip[aria-pressed="true"] .chip__count { color: inherit; opacity: 0.7; }
+@media (max-width: 40rem) {
+  .quickbar { gap: var(--s-2); }
+  /* full-bleed scroller: keep the first chip off the screen edge */
+  .quickbar > .chips--scroll { padding-inline: var(--gutter); }
+}
+
+/* "Show more": the next batch loads as this nears the viewport */
+.more { display: flex; justify-content: center; padding-block: var(--s-10); }
+
+/* "Know a site that belongs here? → Suggest a site" (SuggestCta.astro) */
+.suggest-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4) var(--s-6);
+  flex-wrap: wrap;
+  margin-top: var(--s-16);
+  padding: var(--s-6);
+  border: var(--border);
+  border-radius: var(--r-card);
+}
+.suggest-cta__title { font-size: var(--fs-17); font-weight: var(--fw-medium); color: var(--c-text); }
+.suggest-cta__text { display: grid; gap: var(--s-1); min-width: min(100%, 18rem); flex: 1 1 18rem; }
 .empty__title { font-size: var(--fs-17); font-weight: var(--fw-medium); }
 
 .notice {
@@ -1996,6 +2032,18 @@ html.is-wall, html.is-wall body { overflow: hidden; height: 100%; overscroll-beh
 }
 @media (max-width: 40rem) { .crumbs a { display: inline-block; padding-block: 0.75rem; } }
 .crumbs [aria-current="page"] { color: var(--c-text-3); overflow-wrap: anywhere; }
+/* Phones: a long last crumb (an article title) used to wrap to its own line
+   and leave the "/" hanging at the start. Keep one line; the current page
+   gets the rest of the width and ends with an ellipsis. */
+@media (max-width: 40rem) {
+  .crumbs__list { flex-wrap: nowrap; }
+  .crumbs__item { flex: none; }
+  .crumbs__item:last-child { flex: 1 1 0; min-width: 0; }
+  .crumbs [aria-current="page"] {
+    display: block; min-width: 0;
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis; overflow-wrap: normal;
+  }
+}
 
 .consent {
   position: fixed;
@@ -2069,7 +2117,7 @@ html.is-wall, html.is-wall body { overflow: hidden; height: 100%; overscroll-beh
   white-space: nowrap;
 }
 .card__row .card__partner { margin-left: auto; }
-.card__row .card__partner + .card__category { margin-left: var(--s-2); }
+.card__row .card__partner + .card__meta { margin-left: var(--s-2); }
 .author-note { margin: var(--s-2) 0 0; max-width: 34rem; padding-left: var(--s-4); border-left: 2px solid var(--c-accent); }
 .author-note blockquote { margin: 0; font-size: var(--fs-16, 1rem); font-style: italic; color: var(--c-text); }
 .author-note figcaption { margin-top: var(--s-1); font-size: var(--fs-13); color: var(--c-text-3); }

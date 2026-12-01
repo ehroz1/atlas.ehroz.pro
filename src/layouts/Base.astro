@@ -171,6 +171,72 @@ const jsonLd =
     </main>
     {!bare && <Footer lang={lang} switchHref={switchHref} scenic={scenicFooter} />}
     <SignInPrompt lang={lang} />
+    {/* Card buttons: save / move to top / "⋯" menu (open, copy link, hide).
+        One copy here instead of one per card; the script below clones it into
+        every [data-card] with data-title (ToolCard.astro) before the saved /
+        hidden marks below are painted. __NAME__ is the site's name. Scripts
+        that add cards later can call window.__atlasCardActions(). */}
+    <template id="card-actions">
+      <div class="card__actions" data-card-actions>
+        <button class="card__act card__act--up" type="button" data-save-up hidden
+          aria-label={t('card.up', { name: '__NAME__' })} title={t('card.up', { name: '__NAME__' })}>
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 16V4M5 9l5-5 5 5"/></svg>
+        </button>
+        <button class="card__act card__act--save" type="button" data-save aria-pressed="false"
+          data-label-save={t('card.save', { name: '__NAME__' })} data-label-saved={t('card.saved', { name: '__NAME__' })}
+          aria-label={t('card.save', { name: '__NAME__' })} title={t('card.save', { name: '__NAME__' })}>
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 3.5h9v13L10 13.2l-4.5 3.3v-13Z"/></svg>
+        </button>
+        <div class="card__more">
+          <button class="card__act card__act--more" type="button" aria-haspopup="menu" aria-expanded="false"
+            aria-label={t('card.more', { name: '__NAME__' })} title={t('card.more', { name: '__NAME__' })} data-card-more>
+            <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="4.5" cy="10" r="1.6"/><circle cx="10" cy="10" r="1.6"/><circle cx="15.5" cy="10" r="1.6"/></svg>
+          </button>
+          <div class="card__menu" role="menu" hidden data-card-menu>
+            <a class="card__menu-item" role="menuitem" href="#" target="_blank" rel="noopener" data-card-open>
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4h5v5M16 4l-7 7M14 11.5V15a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h3.5"/></svg>
+              {t('card.menu.open')}
+            </a>
+            <button class="card__menu-item" role="menuitem" type="button" data-card-copy=""
+              data-label={t('card.menu.copy')} data-label-done={t('card.menu.copied')}>
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 11.5a3 3 0 0 0 4.2 0l2.6-2.6a3 3 0 0 0-4.2-4.2l-.8.8M11.5 8.5a3 3 0 0 0-4.2 0l-2.6 2.6a3 3 0 0 0 4.2 4.2l.8-.8"/></svg>
+              <span>{t('card.menu.copy')}</span>
+            </button>
+            <button class="card__menu-item" role="menuitem" type="button" data-card-hide
+              data-label={t('card.menu.hide')} data-label-undo={t('card.menu.unhide')}>
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l14 14M8.3 5.2A8 8 0 0 1 10 5c4.5 0 7 5 7 5a12 12 0 0 1-2 2.6M12.1 12.2A3 3 0 0 1 7.8 7.9M5.4 6.6A12 12 0 0 0 3 10s2.5 5 7 5a7 7 0 0 0 2.9-.6"/></svg>
+              <span>{t('card.menu.hide')}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </template>
+    <script is:inline>
+      (function () {
+        var tpl = document.getElementById('card-actions');
+        var add = function () {
+          document.querySelectorAll('[data-card][data-title]').forEach(function (card) {
+            if (card.querySelector('[data-card-actions]')) return;
+            var name = card.getAttribute('data-title');
+            var box = tpl.content.firstElementChild.cloneNode(true);
+            box.querySelectorAll('[aria-label],[title],[data-label-save],[data-label-saved]').forEach(function (el) {
+              ['aria-label', 'title', 'data-label-save', 'data-label-saved'].forEach(function (a) {
+                var v = el.getAttribute(a);
+                if (v) el.setAttribute(a, v.split('__NAME__').join(name));
+              });
+            });
+            var open = box.querySelector('[data-card-open]');
+            open.href = card.getAttribute('data-out');
+            open.setAttribute('data-track-tool', card.getAttribute('data-id'));
+            if (card.hasAttribute('data-sponsored')) open.rel = 'sponsored noopener';
+            box.querySelector('[data-card-copy]').setAttribute('data-card-copy', card.getAttribute('data-url'));
+            card.appendChild(box);
+          });
+        };
+        add();
+        window.__atlasCardActions = add;
+      })();
+    </script>
     {/* "Viewed" and "New", per browser. Inline at the end of the body so the
         marks are there on first paint. localStorage key: atlas:seen = [ids],
         most recent first. Without storage nothing is marked. */}

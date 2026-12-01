@@ -54,7 +54,10 @@ const categories = new Map((await getCategories()).map((c) => [c.id, loc(c.data.
         <span class="card__caption">
           <span class="card__row">
             <span class="card__name">{pick.data.name}</span>
-            <span class="card__category">{categories.get(pick.data.category)}</span>
+            <span class="card__meta">
+              <span class="card__category">{categories.get(pick.data.category)}</span>
+              <span class="card__price">{pick.data.openSource ? t('pricing.openSource') : t(`pricing.${pick.data.pricing}`)}</span>
+            </span>
           </span>
           <span class="card__summary">{loc(pick.data.summary, lang)}</span>
         </span>
