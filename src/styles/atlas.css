@@ -829,7 +829,7 @@ button.menu__item[hidden] { display: none; }
   .only-narrow { display: inline; }
   .bar-search .kbd { display: none; }
   .btn.bar-submit { display: none; }
-  .bar-submit-icon { display: inline-flex; }
+  .bar-submit-icon { display: grid; }
 }
 /* keyboard hints mean nothing on touch screens */
 @media (hover: none) and (pointer: coarse) {
