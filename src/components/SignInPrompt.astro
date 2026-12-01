@@ -1,9 +1,14 @@
 ---
 /**
- * "Sign in to Atlas" card that slides in after a visitor has spent a while
- * on the site, the way Google One Tap shows up on other sites. One click on
- * Google signs in (Supabase OAuth, back to the same page); "email" opens the
- * account page. Not a modal: the page stays usable and focus is not stolen.
+ * Sign-in prompt that appears after a visitor has spent a while on the site.
+ *
+ * First choice is Google One Tap (BACKEND.googleClientId): Google's own card
+ * with the account already signed in to the browser; one click and the ID
+ * token goes to Supabase (signInWithIdToken, with a nonce), no redirect.
+ * If One Tap can't show (no Google session, blocked third-party sign-in,
+ * Google's own cool-down, script failed to load) the site's own card is shown
+ * instead: Google via the usual OAuth redirect, or "email" → account page.
+ * Neither is a modal: the page stays usable and focus is not stolen.
  *
  * Shown only when all of these hold:
  *   - the backend is on (BACKEND.enabled) and the browser has never signed in;
@@ -11,7 +16,7 @@
  *     this is at least their PAGES-th page view;
  *   - not on the account page, and the cookie banner is not open;
  *   - it was not closed in the last SNOOZE_DAYS days (localStorage
- *     `atlas:signin-prompt` = time it was closed).
+ *     `atlas:signin-prompt` = time it was closed; closing One Tap counts too).
  */
 import { BACKEND } from '~/lib/backend';
 import { useTranslations, type Lang } from '~/i18n';
@@ -25,7 +30,8 @@ const t = useTranslations(lang);
 const googleIcon = '<svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.2-2 3.5-5.1 3.5-8.7Z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24Z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6h-4a12 12 0 0 0 0 10.8l4-3.1Z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.4.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9Z"/></svg>';
 ---
 {BACKEND.enabled && (
-  <section class="signin-prompt" role="dialog" aria-modal="false" aria-labelledby="signin-prompt-title" data-signin-prompt hidden>
+  <section class="signin-prompt" role="dialog" aria-modal="false" aria-labelledby="signin-prompt-title" data-signin-prompt
+    data-google-client={BACKEND.googleClientId || undefined} data-locale={lang} hidden>
     <button class="signin-prompt__close" type="button" aria-label={t('signinPrompt.close')} data-signin-close>
       <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
     </button>
@@ -46,6 +52,7 @@ const googleIcon = '<svg viewBox="0 0 24 24" aria-hidden="true" width="18" heigh
   const DELAY = 25; // seconds on one page
   const PAGES = 3; // or this many page views in the session
   const SNOOZE_DAYS = 7;
+  const ONE_TAP_WAIT = 15; // seconds before an untouched One Tap gives way to the site's card
   const KEY = 'atlas:signin-prompt';
   const VIEWS = 'atlas:signin-views';
 
@@ -62,7 +69,17 @@ const googleIcon = '<svg viewBox="0 0 24 24" aria-hidden="true" width="18" heigh
     const views = Number(get(sessionStorage, VIEWS) || 0) + 1;
     set(sessionStorage, VIEWS, String(views));
 
+    const track = (name: string, params?: Record<string, unknown>) => (window as any).atlasTrack?.(name, params);
+    const snooze = () => set(localStorage, KEY, String(Date.now()));
     const consentOpen = () => !!document.querySelector('[data-consent]:not([hidden])');
+
+    /** the site's own card */
+    const showCard = () => {
+      box.hidden = false;
+      requestAnimationFrame(() => box.classList.add('is-in'));
+      track('signin_prompt_shown', { kind: 'card' });
+    };
+
     let shown = false;
     let tries = 0;
     const show = () => {
@@ -70,10 +87,71 @@ const googleIcon = '<svg viewBox="0 0 24 24" aria-hidden="true" width="18" heigh
       // wait while the cookie banner is open, but not forever
       if (consentOpen() && tries++ < 20) return void setTimeout(show, 3000);
       shown = true;
-      box.hidden = false;
-      requestAnimationFrame(() => box.classList.add('is-in'));
-      (window as any).atlasTrack?.('signin_prompt_shown');
+      const clientId = box.dataset.googleClient;
+      if (clientId) oneTap(clientId).catch(showCard);
+      else showCard();
     };
+
+    /* -- Google One Tap ------------------------------------------------ */
+    const loadGsi = () =>
+      new Promise<any>((resolve, reject) => {
+        const w = window as any;
+        if (w.google?.accounts?.id) return resolve(w.google.accounts.id);
+        const s = document.createElement('script');
+        s.src = 'https://accounts.google.com/gsi/client?hl=' + (box.dataset.locale || 'en');
+        s.async = true;
+        s.onload = () => (w.google?.accounts?.id ? resolve(w.google.accounts.id) : reject(new Error('gsi')));
+        s.onerror = () => reject(new Error('gsi'));
+        document.head.append(s);
+      });
+
+    const sha256hex = async (text: string) =>
+      [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))]
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('');
+
+    async function oneTap(clientId: string) {
+      const [gsi, client] = await Promise.all([loadGsi(), sb()]);
+      // Google gets the hash, Supabase the raw nonce: it checks they match
+      const nonce = crypto.randomUUID();
+      const hashed = await sha256hex(nonce);
+      let settled = false; // signed in, closed, or swapped for the card
+      const fallback = () => {
+        if (settled) return;
+        settled = true;
+        gsi.cancel();
+        showCard();
+      };
+
+      gsi.initialize({
+        client_id: clientId,
+        nonce: hashed,
+        auto_select: false,
+        cancel_on_tap_outside: false,
+        context: 'signin',
+        itp_support: true,
+        use_fedcm_for_prompt: true,
+        callback: async ({ credential }: { credential: string }) => {
+          settled = true;
+          track('sign_in', { method: 'google', from: 'one_tap' });
+          const { error } = await client.auth.signInWithIdToken({ provider: 'google', token: credential, nonce });
+          if (error) return void showCard();
+          location.reload();
+        },
+      });
+
+      track('signin_prompt_shown', { kind: 'one_tap' });
+      // If One Tap doesn't end in a sign-in, the site's card takes over.
+      // Under FedCM Google no longer says why it skipped: "no Google account
+      // in this browser", a network error and "the visitor closed it" look
+      // the same and arrive 2-10 s later (or never), so there is no telling
+      // them apart; closing the card then snoozes both for SNOOZE_DAYS.
+      gsi.prompt((n: any) => {
+        if (n.isSkippedMoment?.()) fallback();
+      });
+      // nothing shown, or left untouched: swap Google's card for ours
+      setTimeout(fallback, ONE_TAP_WAIT * 1000);
+    }
 
     if (views >= PAGES) {
       setTimeout(show, 4000);
@@ -87,12 +165,12 @@ const googleIcon = '<svg viewBox="0 0 24 24" aria-hidden="true" width="18" heigh
     }
 
     const close = () => {
-      set(localStorage, KEY, String(Date.now()));
+      snooze();
       box.classList.remove('is-in');
       setTimeout(() => (box.hidden = true), 250);
     };
     box.querySelector('[data-signin-close]')!.addEventListener('click', () => {
-      (window as any).atlasTrack?.('signin_prompt_closed');
+      track('signin_prompt_closed', { kind: 'card' });
       close();
     });
     document.addEventListener('keydown', (e) => {
@@ -101,7 +179,7 @@ const googleIcon = '<svg viewBox="0 0 24 24" aria-hidden="true" width="18" heigh
 
     const status = box.querySelector<HTMLElement>('[data-signin-status]')!;
     box.querySelector('[data-signin-google]')!.addEventListener('click', async () => {
-      (window as any).atlasTrack?.('sign_in', { method: 'google', from: 'prompt' });
+      track('sign_in', { method: 'google', from: 'prompt' });
       try {
         const { error } = await (await sb()).auth.signInWithOAuth({
           provider: 'google',

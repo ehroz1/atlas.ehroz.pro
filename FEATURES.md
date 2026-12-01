@@ -51,6 +51,18 @@
      (точный адрес показан в Supabase → Authentication → Providers → Google).
 3. Client ID и Client Secret вставьте в Supabase → Authentication → Providers → **Google** → Enable.
 
+### Google One Tap (окно «Войти как …» в углу страницы)
+Через 25 секунд на странице (или на 3-й странице) гостю показывается окно Google со входом
+в один клик (`src/components/SignInPrompt.astro`). Если Google показать его не может
+(в браузере нет аккаунта Google, сторонний вход заблокирован) или за 15 секунд никто
+не нажал, вместо него появляется своё окно сайта. Закрытое окно не появляется 7 дней.
+1. Client ID берётся из `GOOGLE.clientId` в `src/site.config.ts` (тот же, что в Supabase).
+   Переменная `PUBLIC_GOOGLE_CLIENT_ID` его заменяет; `clientId: ''` выключает One Tap.
+2. **Обязательно:** Google Cloud Console → Credentials → этот OAuth client →
+   **Authorized JavaScript origins** → добавьте `https://atlas.ehroz.pro`,
+   а для проверки на компьютере — `http://localhost` и `http://localhost:4321`.
+   Без этого Google отвечает 403 и One Tap не появляется (сработает запасное окно сайта).
+
 ### Письма для входа (обязательно)
 Встроенная почта Supabase отправляет письма только участникам вашей команды в Supabase,
 поэтому подключите свой SMTP — бесплатно через Resend:

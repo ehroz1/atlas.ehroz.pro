@@ -46,6 +46,17 @@ export const SUPABASE = {
   anonKey: 'sb_publishable_RWIWeSUBKWz4dGs35_b96w_pAT-HjV9',
 } as const;
 
+/**
+ * Google One Tap: the same OAuth Client ID that Supabase uses for Google
+ * sign-in (Supabase → Authentication → Providers → Google). Public by design.
+ * PUBLIC_GOOGLE_CLIENT_ID overrides it; '' here switches One Tap off (the site's
+ * own sign-in card is shown instead). In Google Cloud Console the client
+ * needs https://atlas.ehroz.pro under "Authorized JavaScript origins".
+ */
+export const GOOGLE = {
+  clientId: '969080874113-bigq8ia9m20e9qs0p5jrqou71nou0e5j.apps.googleusercontent.com',
+} as const;
+
 /** Author. Same facts and the same @id as on ehroz.pro, so search engines join them. */
 export const AUTHOR = {
   id: 'https://ehroz.pro/#person',

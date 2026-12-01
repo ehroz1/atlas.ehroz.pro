@@ -19,15 +19,22 @@ async function* htmlFiles(dir, root = dir) {
   }
 }
 
-/** @param {{ ga4?: string, metrika?: string, goatcounter?: string, preview?: boolean, supabase?: string }} opts */
-export function policyHosts({ ga4, metrika, goatcounter, preview, supabase }) {
-  const h = { script: [], img: [], connect: [], frame: [] };
+/** @param {{ ga4?: string, metrika?: string, goatcounter?: string, preview?: boolean, supabase?: string, google?: boolean }} opts */
+export function policyHosts({ ga4, metrika, goatcounter, preview, supabase, google }) {
+  const h = { script: [], img: [], connect: [], frame: [], style: [] };
   if (supabase) {
     // accounts, collections, member counter: REST + Realtime websocket
     const host = new URL(supabase).host;
     h.connect.push(`https://${host}`, `wss://${host}`);
     // screenshots of the private shelf: signed links to a private storage bucket
     h.img.push(`https://${host}`);
+  }
+  if (google) {
+    // Google One Tap (Google Identity Services): script, its iframe, styles and FedCM calls
+    h.script.push('https://accounts.google.com/gsi/client');
+    h.frame.push('https://accounts.google.com/gsi/');
+    h.connect.push('https://accounts.google.com/gsi/');
+    h.style.push('https://accounts.google.com/gsi/style');
   }
   // GoatCounter: the page view is a plain image request to <code>.goatcounter.com
   if (goatcounter) h.img.push(`https://${goatcounter}.goatcounter.com`);
@@ -52,7 +59,7 @@ export function policyHosts({ ga4, metrika, goatcounter, preview, supabase }) {
   return h;
 }
 
-/** @param {{ ga4?: string, metrika?: string, goatcounter?: string, preview?: boolean, supabase?: string }} opts */
+/** @param {{ ga4?: string, metrika?: string, goatcounter?: string, preview?: boolean, supabase?: string, google?: boolean }} opts */
 export default function csp(opts) {
   return {
     name: 'atlas-csp',
@@ -72,7 +79,7 @@ export default function csp(opts) {
           const policy = [
             "default-src 'self'",
             ['script-src', "'self'", ...hashes, ...hosts.script].join(' '),
-            "style-src 'self' 'unsafe-inline'",
+            ['style-src', "'self'", "'unsafe-inline'", ...hosts.style].join(' '),
             ['img-src', "'self'", 'data:', ...hosts.img].join(' '),
             "font-src 'self'",
             ['connect-src', "'self'", ...hosts.connect].join(' '),
