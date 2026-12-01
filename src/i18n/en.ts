@@ -394,6 +394,10 @@ export const en = {
   'tool.partner': 'Partner link',
   'tool.partnerHint': 'If you buy through this link, {brand} may get a commission. It never decides which sites get in or how they are described.',
 
+  'signinPrompt.title': 'Sign in to {brand}',
+  'signinPrompt.text': 'Keep collections in the cloud and get recommendations on every device. One click, no password.',
+  'signinPrompt.email': 'Sign in with email instead',
+  'signinPrompt.close': 'Close',
   'account.title': 'Your {brand} account',
   'account.h1': 'Account',
   'account.lead': 'Sign in to keep collections in the cloud, get the monthly newsletter and carry your recommendations to every device.',

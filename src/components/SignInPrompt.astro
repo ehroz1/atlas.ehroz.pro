@@ -1,0 +1,279 @@
+---
+/**
+ * Sign-in prompt that appears after a visitor has spent a while on the site.
+ *
+ * First choice is Google One Tap (BACKEND.googleClientId): Google's own card
+ * with the account already signed in to the browser; one click and the ID
+ * token goes to Supabase (signInWithIdToken, with a nonce), no redirect.
+ * If One Tap can't show (no Google session, blocked third-party sign-in,
+ * Google's own cool-down, script failed to load) the site's own card is shown
+ * instead: Google via the usual OAuth redirect, or "email" → account page.
+ * Neither is a modal: the page stays usable and focus is not stolen.
+ *
+ * Shown only when all of these hold:
+ *   - the backend is on (BACKEND.enabled) and the browser has never signed in;
+ *   - the visitor has been here DELAY seconds on this page (tab visible), or
+ *     this is at least their PAGES-th page view;
+ *   - not on the account page, and the cookie banner is not open;
+ *   - it was not closed in the last SNOOZE_DAYS days (localStorage
+ *     `atlas:signin-prompt` = time it was closed; closing One Tap counts too).
+ */
+import { BACKEND } from '~/lib/backend';
+import { useTranslations, type Lang } from '~/i18n';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+
+const googleIcon = '<svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.2-2 3.5-5.1 3.5-8.7Z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24Z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6h-4a12 12 0 0 0 0 10.8l4-3.1Z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.4.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9Z"/></svg>';
+---
+{BACKEND.enabled && (
+  <section class="signin-prompt" role="dialog" aria-modal="false" aria-labelledby="signin-prompt-title" data-signin-prompt
+    data-google-client={BACKEND.googleClientId || undefined} data-locale={lang} hidden>
+    <button class="signin-prompt__close" type="button" aria-label={t('signinPrompt.close')} data-signin-close>
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+    </button>
+    <h2 class="signin-prompt__title" id="signin-prompt-title">{t('signinPrompt.title')}</h2>
+    <p class="signin-prompt__text">{t('signinPrompt.text')}</p>
+    <button class="btn btn--solid btn--lg signin-prompt__google" type="button" data-signin-google>
+      <Fragment set:html={googleIcon} />
+      {t('account.google')}
+    </button>
+    <a class="signin-prompt__email" href="#" data-signin-email>{t('signinPrompt.email')}</a>
+    <p class="signin-prompt__status" role="status" data-signin-status data-error={t('account.error')}></p>
+  </section>
+)}
+
+<script>
+  import { enabled, maybeSignedIn, sb, sitePath } from '~/scripts/backend';
+
+  const DELAY = 25; // seconds on one page
+  const PAGES = 3; // or this many page views in the session
+  const SNOOZE_DAYS = 7;
+  const ONE_TAP_WAIT = 15; // seconds before an untouched One Tap gives way to the site's card
+  const KEY = 'atlas:signin-prompt';
+  const VIEWS = 'atlas:signin-views';
+
+  const box = document.querySelector<HTMLElement>('[data-signin-prompt]');
+
+  const get = (s: Storage, k: string) => { try { return s.getItem(k); } catch { return null; } };
+  const set = (s: Storage, k: string, v: string) => { try { s.setItem(k, v); } catch {} };
+
+  const onAccount = /\/account\/?$/.test(location.pathname);
+  const closedAt = Number(get(localStorage, KEY) || 0);
+  const snoozed = Date.now() - closedAt < SNOOZE_DAYS * 864e5;
+
+  if (box && enabled && !onAccount && !snoozed && !maybeSignedIn() && !navigator.webdriver) {
+    const views = Number(get(sessionStorage, VIEWS) || 0) + 1;
+    set(sessionStorage, VIEWS, String(views));
+
+    const track = (name: string, params?: Record<string, unknown>) => (window as any).atlasTrack?.(name, params);
+    const snooze = () => set(localStorage, KEY, String(Date.now()));
+    const consentOpen = () => !!document.querySelector('[data-consent]:not([hidden])');
+
+    /** the site's own card */
+    const showCard = () => {
+      box.hidden = false;
+      requestAnimationFrame(() => box.classList.add('is-in'));
+      track('signin_prompt_shown', { kind: 'card' });
+    };
+
+    let shown = false;
+    let tries = 0;
+    const show = () => {
+      if (shown || maybeSignedIn()) return;
+      // wait while the cookie banner is open, but not forever
+      if (consentOpen() && tries++ < 20) return void setTimeout(show, 3000);
+      shown = true;
+      const clientId = box.dataset.googleClient;
+      if (clientId) oneTap(clientId).catch(showCard);
+      else showCard();
+    };
+
+    /* -- Google One Tap ------------------------------------------------ */
+    const loadGsi = () =>
+      new Promise<any>((resolve, reject) => {
+        const w = window as any;
+        if (w.google?.accounts?.id) return resolve(w.google.accounts.id);
+        const s = document.createElement('script');
+        s.src = 'https://accounts.google.com/gsi/client?hl=' + (box.dataset.locale || 'en');
+        s.async = true;
+        s.onload = () => (w.google?.accounts?.id ? resolve(w.google.accounts.id) : reject(new Error('gsi')));
+        s.onerror = () => reject(new Error('gsi'));
+        document.head.append(s);
+      });
+
+    const sha256hex = async (text: string) =>
+      [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))]
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('');
+
+    async function oneTap(clientId: string) {
+      const [gsi, client] = await Promise.all([loadGsi(), sb()]);
+      // Google gets the hash, Supabase the raw nonce: it checks they match
+      const nonce = crypto.randomUUID();
+      const hashed = await sha256hex(nonce);
+      let settled = false; // signed in, closed, or swapped for the card
+      const fallback = () => {
+        if (settled) return;
+        settled = true;
+        gsi.cancel();
+        showCard();
+      };
+
+      gsi.initialize({
+        client_id: clientId,
+        nonce: hashed,
+        auto_select: false,
+        cancel_on_tap_outside: false,
+        context: 'signin',
+        itp_support: true,
+        use_fedcm_for_prompt: true,
+        callback: async ({ credential }: { credential: string }) => {
+          settled = true;
+          track('sign_in', { method: 'google', from: 'one_tap' });
+          const { error } = await client.auth.signInWithIdToken({ provider: 'google', token: credential, nonce });
+          if (error) return void showCard();
+          location.reload();
+        },
+      });
+
+      track('signin_prompt_shown', { kind: 'one_tap' });
+      // If One Tap doesn't end in a sign-in, the site's card takes over.
+      // Under FedCM Google no longer says why it skipped: "no Google account
+      // in this browser", a network error and "the visitor closed it" look
+      // the same and arrive 2-10 s later (or never), so there is no telling
+      // them apart; closing the card then snoozes both for SNOOZE_DAYS.
+      gsi.prompt((n: any) => {
+        if (n.isSkippedMoment?.()) fallback();
+      });
+      // nothing shown, or left untouched: swap Google's card for ours
+      setTimeout(fallback, ONE_TAP_WAIT * 1000);
+    }
+
+    if (views >= PAGES) {
+      setTimeout(show, 4000);
+    } else {
+      // count only the time the tab is actually visible
+      let left = DELAY;
+      const tick = setInterval(() => {
+        if (document.visibilityState !== 'visible') return;
+        if (--left <= 0) { clearInterval(tick); show(); }
+      }, 1000);
+    }
+
+    const close = () => {
+      snooze();
+      box.classList.remove('is-in');
+      setTimeout(() => (box.hidden = true), 250);
+    };
+    box.querySelector('[data-signin-close]')!.addEventListener('click', () => {
+      track('signin_prompt_closed', { kind: 'card' });
+      close();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !box.hidden && box.contains(document.activeElement)) close();
+    });
+
+    const status = box.querySelector<HTMLElement>('[data-signin-status]')!;
+    box.querySelector('[data-signin-google]')!.addEventListener('click', async () => {
+      track('sign_in', { method: 'google', from: 'prompt' });
+      try {
+        const { error } = await (await sb()).auth.signInWithOAuth({
+          provider: 'google',
+          options: { redirectTo: location.href.split('#')[0] },
+        });
+        if (error) throw error;
+      } catch {
+        status.textContent = status.dataset.error || '';
+      }
+    });
+
+    const next = location.pathname.replace(import.meta.env.BASE_URL, '/').replace(/^\/(ru\/)?/, '');
+    box.querySelector<HTMLAnchorElement>('[data-signin-email]')!.href =
+      sitePath('account/') + (next ? `?next=${encodeURIComponent(next)}` : '');
+  }
+</script>
+
+<style>
+  .signin-prompt {
+    position: fixed;
+    z-index: var(--z-overlay);
+    top: calc(var(--header-h) + var(--s-2));
+    right: var(--gutter);
+    width: min(22rem, calc(100vw - 2 * var(--s-4)));
+    padding: var(--s-6);
+    padding-top: var(--s-5);
+    background: var(--c-panel);
+    border: var(--border);
+    border-radius: var(--r-panel);
+    box-shadow: var(--shadow-float);
+    color: var(--c-text);
+    opacity: 0;
+    transform: translateY(-8px);
+    transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
+  }
+  .signin-prompt.is-in { opacity: 1; transform: none; }
+  .signin-prompt[hidden] { display: none; }
+
+  .signin-prompt__close {
+    position: absolute;
+    top: var(--s-3);
+    right: var(--s-3);
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border: 0;
+    border-radius: var(--r-pill);
+    background: transparent;
+    color: var(--c-text-2);
+    cursor: pointer;
+  }
+  @media (hover: hover) {
+    .signin-prompt__close:hover { background: var(--c-fill); color: var(--c-text); }
+  }
+
+  .signin-prompt__title {
+    margin-right: var(--s-8);
+    font-size: var(--fs-17);
+    font-weight: var(--fw-medium);
+    line-height: var(--lh-snug);
+  }
+  .signin-prompt__text {
+    margin-top: var(--s-2);
+    color: var(--c-text-2);
+    font-size: var(--fs-14);
+    line-height: var(--lh-body);
+  }
+  .signin-prompt__google { width: 100%; justify-content: center; gap: var(--s-2); margin-top: var(--s-5); }
+  .signin-prompt__email {
+    display: block;
+    margin-top: var(--s-3);
+    text-align: center;
+    color: var(--c-text-2);
+    font-size: var(--fs-14);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .signin-prompt__status:empty { display: none; }
+  .signin-prompt__status { margin-top: var(--s-2); font-size: var(--fs-14); color: var(--c-text-2); }
+
+  /* phones: a sheet at the bottom, within thumb reach */
+  @media (max-width: 34rem) {
+    .signin-prompt {
+      top: auto;
+      bottom: max(var(--s-4), env(safe-area-inset-bottom, 0px));
+      right: var(--s-4);
+      left: var(--s-4);
+      width: auto;
+      transform: translateY(8px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .signin-prompt { transition: none; transform: none; }
+  }
+  :global(.no-motion) .signin-prompt { transition: none; transform: none; }
+</style>

@@ -68,6 +68,7 @@ jobs:
           # optional services (FEATURES.md); repository *variables*, all public values
           PUBLIC_SUPABASE_URL: ${{ vars.PUBLIC_SUPABASE_URL }}
           PUBLIC_SUPABASE_ANON_KEY: ${{ vars.PUBLIC_SUPABASE_ANON_KEY }}
+          PUBLIC_GOOGLE_CLIENT_ID: ${{ vars.PUBLIC_GOOGLE_CLIENT_ID }}
           PUBLIC_CHECKOUT_MONTHLY: ${{ vars.PUBLIC_CHECKOUT_MONTHLY }}
           PUBLIC_CHECKOUT_YEARLY: ${{ vars.PUBLIC_CHECKOUT_YEARLY }}
           PUBLIC_BILLING_PORTAL: ${{ vars.PUBLIC_BILLING_PORTAL }}
