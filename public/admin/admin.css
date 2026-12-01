@@ -160,8 +160,13 @@ fieldset.checks { margin-bottom: var(--s-4); }
 .chip.on { color: var(--c-text-invert); background: var(--c-line-active); border-color: var(--c-line-active); }
 .chip .x { margin-left: var(--s-2); opacity: .6; }
 
+/* image boxes take a dropped file (admin-dropzone.js): a dashed outline while it's over them */
+.dropzone { border-radius: var(--r-card); transition: outline-color var(--dur-fast, .15s) ease, background-color var(--dur-fast, .15s) ease; outline: 2px dashed transparent; outline-offset: 4px; }
+.dropzone.is-drop { outline-color: var(--c-accent); background: color-mix(in srgb, var(--c-accent) 8%, transparent); }
+.drop-hint { flex-basis: 100%; }
+@media (prefers-reduced-motion: reduce) { .dropzone { transition: none; } }
 .shot-row { display: flex; gap: var(--s-4); align-items: flex-start; flex-wrap: wrap; }
-#shot-preview { width: 15rem; aspect-ratio: 16/10; object-fit: cover; object-position: top; border-radius: var(--r-xs); background: var(--c-surface); }
+#shot-preview, #pv-shot-preview { width: 15rem; max-width: 100%; aspect-ratio: 16/10; object-fit: cover; object-position: top; border-radius: var(--r-xs); background: var(--c-surface); }
 .shot-row > div { flex: 1; min-width: 13.75rem; }
 
 .actions { display: flex; gap: var(--s-3); align-items: center; flex-wrap: wrap; margin-top: var(--s-2); }
