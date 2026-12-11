@@ -2564,5 +2564,57 @@
       "en": "Upload a track and get the vocals and the instrumental as separate files. The same site has a stem splitter, pitch changer, key and BPM finder, cutter, joiner, recorder and a karaoke mode.",
       "ru": "Загружаете трек и получаете голос и минус отдельными файлами. На том же сайте есть разделение на дорожки, смена тональности, определение тональности и темпа, нарезка, склейка, запись и режим караоке."
     }
+  },
+  {
+    "id": "ocrmind",
+    "name": "OCRMind",
+    "url": "https://ocrmind.com",
+    "category": "productivity",
+    "pricing": "free",
+    "platforms": [
+      "Web"
+    ],
+    "tags": [
+      "ocr",
+      "screenshot",
+      "text",
+      "privacy"
+    ],
+    "added": "2026-12-11",
+    "updated": "2026-12-11",
+    "summary": {
+      "en": "Pulls editable text out of a screenshot without uploading it.",
+      "ru": "Достаёт редактируемый текст из скриншота без загрузки картинки."
+    },
+    "description": {
+      "en": "Drop in a screenshot or photo and the text is recognised in your browser, so the image never leaves your computer. Fix mistakes in the result, then export to Word, Markdown or plain text. Also has pages for Chinese text and image-to-Word.",
+      "ru": "Перетащите скриншот или фото, и текст распознаётся прямо в браузере: картинка не уходит с вашего компьютера. Исправьте ошибки в результате и сохраните его в Word, Markdown или обычный текст. Есть отдельные страницы для китайского текста и для перевода изображения в Word."
+    }
+  },
+  {
+    "id": "hol-guard",
+    "name": "HOL Guard",
+    "url": "https://hol.org/guard",
+    "category": "development",
+    "pricing": "free",
+    "platforms": [
+      "CLI"
+    ],
+    "tags": [
+      "ai agents",
+      "security",
+      "open source",
+      "mcp"
+    ],
+    "added": "2026-12-11",
+    "updated": "2026-12-11",
+    "summary": {
+      "en": "A safety brake for AI coding agents.",
+      "ru": "Предохранитель для ИИ-агентов, которые пишут код."
+    },
+    "description": {
+      "en": "Open-source (Apache-2.0) tool that runs next to coding agents such as Claude Code, Codex and Cursor. It pauses risky shell commands, secret reads, MCP calls and package installs until you approve them. Made by HOL; the site also publishes guides and the list of commands it covers.",
+      "ru": "Открытый инструмент (Apache-2.0), который работает рядом с ИИ-агентами вроде Claude Code, Codex и Cursor. Рискованные команды в терминале, чтение секретов, вызовы MCP и установку пакетов он ставит на паузу, пока вы их не подтвердите. Сделан командой HOL; на сайте есть руководства и список команд, которые он покрывает."
+    }
   }
 ]
