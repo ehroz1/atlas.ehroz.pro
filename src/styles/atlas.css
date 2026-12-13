@@ -986,6 +986,7 @@ button.menu__item[hidden] { display: none; }
 .btn--sm { --_h: var(--control-h-sm); font-size: var(--fs-14); }
 .btn--lg { --_h: var(--control-h-lg); }
 .btn[disabled], .btn[aria-disabled="true"] { color: var(--c-text-disabled); pointer-events: none; }
+.btn.btn--accent[disabled], .btn.btn--accent[aria-disabled="true"] { color: var(--c-on-accent); opacity: 0.5; }
 
 .btn__arrow { font-size: 0.9em; transition: transform var(--dur) var(--ease); }
 @media (hover: hover) {
