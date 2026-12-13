@@ -50,7 +50,7 @@ const msg = {
       placeholder={t('devmsg.placeholder')}></textarea>
     <input class="visually-hidden" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
     <p class="devmsg__status" role="status" data-devmsg-status></p>
-    <button class="btn btn--solid devmsg__submit" type="submit" data-devmsg-send disabled>{t('devmsg.send')}</button>
+    <button class="btn btn--accent devmsg__submit" type="submit" data-devmsg-send disabled>{t('devmsg.send')}</button>
   </form>
 
   <form class="devmsg__step" data-devmsg-step="contact" novalidate hidden>
@@ -62,7 +62,7 @@ const msg = {
     <p class="devmsg__status" id="devmsg-contact-status" role="status" data-devmsg-status></p>
     <div class="devmsg__row">
       <button class="btn btn--ghost" type="button" data-devmsg-close>{t('devmsg.skip')}</button>
-      <button class="btn btn--solid" type="submit">{t('devmsg.contactSave')}</button>
+      <button class="btn btn--accent" type="submit">{t('devmsg.contactSave')}</button>
     </div>
   </form>
 
@@ -70,7 +70,7 @@ const msg = {
     <h2 class="devmsg__title" tabindex="-1">{t('devmsg.doneTitle')}</h2>
     <p class="devmsg__lead" data-devmsg-done></p>
     <div class="devmsg__row">
-      <button class="btn btn--solid" type="button" data-devmsg-close>{t('devmsg.doneClose')}</button>
+      <button class="btn btn--accent" type="button" data-devmsg-close>{t('devmsg.doneClose')}</button>
     </div>
   </div>
 </dialog>
