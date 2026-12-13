@@ -1,0 +1,308 @@
+---
+/**
+ * "Message the developer": a round button with the Atlas globe, fixed to the
+ * bottom right of every page. It opens a dialog with one text field.
+ *
+ * Step 1, the message: goes to the Supabase table `feedback`
+ * (supabase/007_feedback.sql) with an id made in the browser.
+ * Step 2, optional: "want a reply? leave an email or a phone" → the RPC
+ * feedback_add_contact(id, contact) attaches it to that same message.
+ * The admin reads them on /admin/#feedback.
+ *
+ * Without the backend the message opens in the visitor's mail app instead,
+ * addressed to AUTHOR.email, and there is no step 2 (the letter has a sender).
+ */
+import { AUTHOR } from '~/site.config';
+import { useTranslations, type Lang } from '~/i18n';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+const msg = {
+  sending: t('devmsg.sending'),
+  send: t('devmsg.send'),
+  failed: t('devmsg.failed'),
+  tooMany: t('devmsg.tooMany'),
+  invalid: t('devmsg.contactInvalid'),
+  done: t('devmsg.doneLead'),
+  subject: t('devmsg.mailSubject'),
+};
+---
+<button class="devmsg-fab" type="button" aria-haspopup="dialog" aria-label={t('devmsg.open')} title={t('devmsg.open')} data-devmsg-open>
+  <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+    <path d="M18.6 3.6c6 1.2 9.9 6.6 9.4 12.7-.5 6.6-6 11.6-12.7 11.3C8.7 27.3 3.8 21.7 4.1 15.1 4.5 8.7 9.8 3.7 16.2 3.5c.8 0 1.6 0 2.4.1"/>
+    <path d="M13.2 4.4c-2.8 4-3.7 9.1-2.4 13.9 1 3.7 3.2 6.9 6 9.1"/>
+    <path d="M4.8 14.2c4 2 8.9 3.1 13.9 2.6 3.4-.3 6.5-1.2 9.2-2.7"/>
+    <path d="M18.4 7.6c1.6-.5 3.3.1 3.9 1.3.5 1-.3 1.8 0 2.7.3.8 1.4 1.1 1.3 2-.1.8-1.4 1-2.4.6-1-.4-1.4-1.4-2.4-1.6-.9-.2-1.9.1-2.4-.6-.7-1.1-.1-3.6 2-4.4Z"/>
+  </svg>
+</button>
+
+<dialog class="devmsg" aria-labelledby="devmsg-title" data-devmsg data-lang={lang} data-email={AUTHOR.email} data-msg={JSON.stringify(msg)}>
+  <button class="devmsg__close" type="button" aria-label={t('devmsg.close')} data-devmsg-close>
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+  </button>
+
+  <form class="devmsg__step" data-devmsg-step="message" novalidate>
+    <h2 class="devmsg__title" id="devmsg-title" tabindex="-1">{t('devmsg.title')}</h2>
+    <p class="devmsg__lead">{t('devmsg.lead')}</p>
+    <label class="visually-hidden" for="devmsg-text">{t('devmsg.label')}</label>
+    <textarea class="textarea devmsg__text" id="devmsg-text" name="message" rows="5" maxlength="4000" required
+      placeholder={t('devmsg.placeholder')}></textarea>
+    <input class="visually-hidden" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+    <p class="devmsg__status" role="status" data-devmsg-status></p>
+    <button class="btn btn--solid devmsg__submit" type="submit" data-devmsg-send disabled>{t('devmsg.send')}</button>
+  </form>
+
+  <form class="devmsg__step" data-devmsg-step="contact" novalidate hidden>
+    <h2 class="devmsg__title" tabindex="-1">{t('devmsg.sentTitle')}</h2>
+    <p class="devmsg__lead">{t('devmsg.sentLead')}</p>
+    <label class="field__label devmsg__label" for="devmsg-contact">{t('devmsg.contactLabel')}</label>
+    <input class="input" id="devmsg-contact" name="contact" type="text" inputmode="email" autocomplete="email" maxlength="200"
+      placeholder={t('devmsg.contactPlaceholder')} aria-describedby="devmsg-contact-status" />
+    <p class="devmsg__status" id="devmsg-contact-status" role="status" data-devmsg-status></p>
+    <div class="devmsg__row">
+      <button class="btn btn--ghost" type="button" data-devmsg-close>{t('devmsg.skip')}</button>
+      <button class="btn btn--solid" type="submit">{t('devmsg.contactSave')}</button>
+    </div>
+  </form>
+
+  <div class="devmsg__step" data-devmsg-step="done" hidden>
+    <h2 class="devmsg__title" tabindex="-1">{t('devmsg.doneTitle')}</h2>
+    <p class="devmsg__lead" data-devmsg-done></p>
+    <div class="devmsg__row">
+      <button class="btn btn--solid" type="button" data-devmsg-close>{t('devmsg.doneClose')}</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  import { enabled, sb, maybeSignedIn, getSession } from '~/scripts/backend';
+
+  const dlg = document.querySelector<HTMLDialogElement>('[data-devmsg]');
+  const fab = document.querySelector<HTMLButtonElement>('[data-devmsg-open]');
+
+  if (dlg && fab) {
+    const msg = JSON.parse(dlg.dataset.msg ?? '{}') as Record<string, string>;
+    const steps = dlg.querySelectorAll<HTMLElement>('[data-devmsg-step]');
+    const msgForm = dlg.querySelector<HTMLFormElement>('[data-devmsg-step=message]')!;
+    const contactForm = dlg.querySelector<HTMLFormElement>('[data-devmsg-step=contact]')!;
+    const text = msgForm.querySelector<HTMLTextAreaElement>('textarea')!;
+    const send = msgForm.querySelector<HTMLButtonElement>('[data-devmsg-send]')!;
+    const contact = contactForm.querySelector<HTMLInputElement>('input')!;
+    const track = (name: string, params?: Record<string, unknown>) => (window as any).atlasTrack?.(name, params);
+    let sentId = '';
+
+    const show = (name: string) => {
+      steps.forEach((s) => (s.hidden = s.dataset.devmsgStep !== name));
+      const step = dlg.querySelector<HTMLElement>(`[data-devmsg-step=${name}]`)!;
+      step.querySelectorAll<HTMLElement>('[data-devmsg-status]').forEach((s) => (s.textContent = ''));
+      if (name === 'contact') contact.focus();
+      else if (name === 'message') text.focus();
+      else step.querySelector<HTMLElement>('.devmsg__title')?.focus();
+    };
+    const status = (form: HTMLElement, s: string) => { form.querySelector<HTMLElement>('[data-devmsg-status]')!.textContent = s; };
+
+    const open = () => {
+      // after a sent message, start over with an empty form; an unsent draft stays
+      if (sentId) {
+        sentId = '';
+        msgForm.reset(); contactForm.reset();
+        contact.removeAttribute('aria-invalid');
+        send.disabled = true;
+      }
+      dlg.showModal();
+      requestAnimationFrame(() => dlg.classList.add('is-in'));
+      show('message');
+      track('devmsg_open');
+    };
+    const close = () => {
+      dlg.classList.remove('is-in');
+      dlg.close();
+    };
+
+    fab.addEventListener('click', open);
+    dlg.addEventListener('click', (e) => {
+      const el = e.target as HTMLElement;
+      if (el.closest('[data-devmsg-close]')) close();
+      else if (el === dlg) close(); // click on the backdrop
+    });
+    dlg.addEventListener('close', () => { dlg.classList.remove('is-in'); fab.focus(); });
+
+    text.addEventListener('input', () => { send.disabled = !text.value.trim(); });
+    // Ctrl/Cmd+Enter sends
+    text.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); msgForm.requestSubmit(); }
+    });
+
+    msgForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const message = text.value.trim();
+      if (!message) return;
+      const d = new FormData(msgForm);
+      if (String(d.get('website') ?? '')) { show('done'); return; } // bot
+
+      if (!enabled) {
+        const body = `${message}\n\n— ${location.href}`;
+        location.href = `mailto:${dlg.dataset.email}?subject=${encodeURIComponent(msg.subject)}&body=${encodeURIComponent(body)}`;
+        track('devmsg_send', { channel: 'mail' });
+        close();
+        return;
+      }
+
+      send.disabled = true;
+      send.textContent = msg.sending;
+      status(msgForm, '');
+      try {
+        const client = await sb();
+        if (maybeSignedIn()) await getSession();
+        const id = crypto.randomUUID();
+        const { error } = await client.from('feedback').insert({
+          id,
+          message: message.slice(0, 4000),
+          page: (location.pathname + location.search).slice(0, 500),
+          lang: dlg.dataset.lang,
+        });
+        if (error) throw error;
+        sentId = id;
+        track('devmsg_send', { channel: 'atlas' });
+        show('contact');
+      } catch (err) {
+        status(msgForm, /too many/.test((err as Error).message ?? '') ? msg.tooMany : msg.failed);
+        send.disabled = false;
+      } finally {
+        send.textContent = msg.send;
+      }
+    });
+
+    const looksLikeContact = (v: string) =>
+      /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) || /^\+?[\d\s()-]{7,20}$/.test(v) && v.replace(/\D/g, '').length >= 7;
+
+    contact.addEventListener('input', () => { contact.removeAttribute('aria-invalid'); status(contactForm, ''); });
+
+    contactForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const v = contact.value.trim();
+      if (!v) { close(); return; }
+      if (!looksLikeContact(v)) {
+        contact.setAttribute('aria-invalid', 'true');
+        status(contactForm, msg.invalid);
+        contact.focus();
+        return;
+      }
+      const btn = contactForm.querySelector<HTMLButtonElement>('[type=submit]')!;
+      btn.disabled = true;
+      try {
+        const client = await sb();
+        const { error } = await client.rpc('feedback_add_contact', { p_id: sentId, p_contact: v });
+        if (error) throw error;
+        dlg.querySelector<HTMLElement>('[data-devmsg-done]')!.textContent = msg.done.replace('{contact}', v);
+        track('devmsg_contact');
+        show('done');
+      } catch {
+        status(contactForm, msg.failed);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  }
+</script>
+
+<style>
+  .devmsg-fab {
+    position: fixed;
+    z-index: calc(var(--z-header) + 1);
+    right: max(var(--s-4), env(safe-area-inset-right));
+    bottom: max(var(--s-4), env(safe-area-inset-bottom));
+    display: grid;
+    place-items: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    padding: 0;
+    border: 1px solid var(--c-line-strong);
+    border-radius: var(--r-pill);
+    background: var(--c-chrome);
+    color: var(--c-text);
+    box-shadow: var(--shadow-float);
+    cursor: pointer;
+    transition: background-color var(--dur-fast) var(--ease), transform var(--dur) var(--ease);
+  }
+  .devmsg-fab svg { width: 1.75rem; height: 1.75rem; transition: transform var(--dur-slow) var(--ease); }
+  @media (hover: hover) {
+    .devmsg-fab:hover { background: var(--c-chrome-hover); }
+    .devmsg-fab:hover svg { transform: rotate(-18deg); }
+  }
+  .devmsg-fab:active { transform: scale(0.94); }
+  .devmsg-fab:focus-visible { outline: 2px solid var(--c-line-active); outline-offset: 3px; }
+  /* the cookie banner sits at the bottom too: step out of its way on phones */
+  @media (max-width: 47.99rem) {
+    :global(body:has(.consent:not([hidden]))) .devmsg-fab { display: none; }
+  }
+
+  .devmsg {
+    position: fixed;
+    inset: auto max(var(--s-4), env(safe-area-inset-right)) calc(max(var(--s-4), env(safe-area-inset-bottom)) + 3.5rem + var(--s-3)) auto;
+    width: min(24rem, calc(100vw - 2 * var(--s-4)));
+    max-height: calc(100dvh - var(--s-8) - 3.5rem);
+    margin: 0;
+    padding: var(--s-6);
+    padding-top: var(--s-5);
+    overflow: auto;
+    border: var(--border);
+    border-radius: var(--r-panel);
+    background: var(--c-panel);
+    color: var(--c-text);
+    box-shadow: var(--shadow-float);
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+    transform-origin: bottom right;
+    transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
+  }
+  .devmsg.is-in { opacity: 1; transform: none; }
+  .devmsg::backdrop { background: rgb(0 0 0 / 0.5); }
+  @media (max-width: 40rem) {
+    .devmsg { inset: auto var(--s-2) var(--s-2) var(--s-2); width: auto; transform-origin: bottom center; }
+  }
+  :global(.no-motion) .devmsg, :global(.no-motion) .devmsg-fab, :global(.no-motion) .devmsg-fab svg { transition: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .devmsg, .devmsg-fab, .devmsg-fab svg { transition: none; }
+  }
+
+  .devmsg__close {
+    position: absolute;
+    top: var(--s-3);
+    right: var(--s-3);
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border: 0;
+    border-radius: var(--r-pill);
+    background: transparent;
+    color: var(--c-text-2);
+    cursor: pointer;
+  }
+  @media (hover: hover) {
+    .devmsg__close:hover { background: var(--c-fill); color: var(--c-text); }
+  }
+  .devmsg__step[hidden] { display: none; }
+  .devmsg__title {
+    margin-right: var(--s-8);
+    font-size: var(--fs-17);
+    font-weight: var(--fw-medium);
+    line-height: var(--lh-snug);
+    outline: none;
+  }
+  .devmsg__lead {
+    margin-top: var(--s-2);
+    color: var(--c-text-2);
+    font-size: var(--fs-14);
+    line-height: var(--lh-body);
+  }
+  .devmsg__text { display: block; width: 100%; margin-top: var(--s-4); }
+  .devmsg__label { display: block; margin-top: var(--s-4); margin-bottom: var(--s-2); }
+  .devmsg .input { width: 100%; }
+  .devmsg__status:empty { display: none; }
+  .devmsg__status { margin-top: var(--s-2); font-size: var(--fs-13); color: var(--c-signal); }
+  .devmsg__submit { width: 100%; justify-content: center; margin-top: var(--s-4); }
+  .devmsg__row { display: flex; justify-content: flex-end; gap: var(--s-2); margin-top: var(--s-4); }
+</style>
