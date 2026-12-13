@@ -15,6 +15,7 @@ import Breadcrumbs from '~/components/Breadcrumbs.astro';
 import Analytics from '~/components/Analytics.astro';
 import Counter from '~/components/Counter.astro';
 import SignInPrompt from '~/components/SignInPrompt.astro';
+import DevMessage from '~/components/DevMessage.astro';
 import { useTranslations, defaultLang, langs, type Lang } from '~/i18n';
 import { absUrl, fitTitle, fitDescription } from '~/lib/seo';
 import { IS_PROD } from '~/lib/env';
@@ -171,6 +172,7 @@ const jsonLd =
     </main>
     {!bare && <Footer lang={lang} switchHref={switchHref} scenic={scenicFooter} />}
     <SignInPrompt lang={lang} />
+    <DevMessage lang={lang} />
     {/* Card buttons: save / move to top / "⋯" menu (open, copy link, hide).
         One copy here instead of one per card; the script below clones it into
         every [data-card] with data-title (ToolCard.astro) before the saved /

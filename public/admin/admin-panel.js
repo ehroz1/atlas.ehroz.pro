@@ -13,8 +13,8 @@
 const SB = 'https://uqfsxipvbccporjtsfoi.supabase.co';
 const SB_KEY = 'sb_publishable_RWIWeSUBKWz4dGs35_b96w_pAT-HjV9';
 const SB_STORE = 'sb-uqfsxipvbccporjtsfoi-auth-token';
-const TABS = ['overview', 'subs', 'comments', 'sites', 'articles', 'private', 'users', 'newsletter', 'services'];
-const NEEDS_DB = new Set(['overview', 'subs', 'comments', 'users', 'private']);
+const TABS = ['overview', 'subs', 'feedback', 'comments', 'sites', 'articles', 'private', 'users', 'newsletter', 'services'];
+const NEEDS_DB = new Set(['overview', 'subs', 'feedback', 'comments', 'users', 'private']);
 const SITE = location.pathname.replace(/admin\/?.*$/, ''); // "/" or "/atlas.ehroz.pro/"
 const panel = { admin: null, tools: null, fromSubmission: null };
 
@@ -196,7 +196,7 @@ const skeleton = {
 };
 /** Shows the tab's skeleton on the first visit (later visits keep the old data on screen while it refreshes). */
 function skeletonFor(name) {
-  const box = { overview: '#stats', subs: '#subs-list', comments: '#comments-list', users: '#users-list' }[name];
+  const box = { overview: '#stats', subs: '#subs-list', feedback: '#feedback-list', comments: '#comments-list', users: '#users-list' }[name];
   if (!box || $(box).children.length) return;
   if (name === 'overview') skeleton.stats();
   else if (name === 'users') skeleton.rows($(box));
@@ -229,6 +229,7 @@ async function openTab(name) {
   try {
     if (name === 'overview') await renderOverview();
     if (name === 'subs') await renderSubs();
+    if (name === 'feedback') await renderFeedback();
     if (name === 'comments') await renderComments();
     if (name === 'users') await renderUsers();
     if (name === 'articles') await window.renderArticles?.();
@@ -256,6 +257,7 @@ async function renderOverview() {
       el('span', { class: 'stat__n' }, String(value)), el('span', { class: 'stat__l' }, label));
   $('#stats').replaceChildren(
     card('Новые заявки', s.submissions_new, 'subs', s.submissions_new > 0),
+    card('Новые сообщения', s.feedback_new ?? 0, 'feedback', s.feedback_new > 0),
     card('Комментарии ждут', s.comments_pending, 'comments', s.comments_pending > 0),
     card('Пользователей', s.members, 'users'),
     card('Новых за 7 дней', s.members_7d, 'users'),
@@ -402,6 +404,58 @@ window.onToolSaved = async () => {
   panel.fromSubmission = null;
   try { await db(`/rest/v1/submissions?id=eq.${id}`, { method: 'PATCH', body: { status: 'added' }, prefer: 'return=minimal' }); updateCounts(); } catch {}
 };
+
+/* ---------- messages to the developer (supabase/007_feedback.sql) ---------- */
+async function renderFeedback() {
+  const status = $('#feedback-filter').value;
+  const list = $('#feedback-list');
+  let rows;
+  try {
+    rows = await db(`/rest/v1/feedback?select=*&order=created_at.desc&limit=200${status ? '&status=eq.' + status : ''}`);
+  } catch (e) {
+    if (e.status === 404) { list.replaceChildren(el('p', { class: 'muted' }, 'Таблицы feedback ещё нет: выполните supabase/007_feedback.sql в Supabase → SQL Editor.')); return; }
+    throw e;
+  }
+  if (!rows.length) { list.replaceChildren(el('p', { class: 'muted' }, status === 'new' ? 'Новых сообщений нет.' : 'Сообщений нет.')); return; }
+  const contactLink = (c) => {
+    if (c.includes('@')) return el('a', { href: 'mailto:' + c }, c);
+    const digits = c.replace(/\D/g, '');
+    return el('span', {}, c, ' · ',
+      el('a', { href: 'https://wa.me/' + digits, target: '_blank', rel: 'noopener' }, 'WhatsApp'), ' · ',
+      el('a', { href: 'https://t.me/+' + digits, target: '_blank', rel: 'noopener' }, 'Telegram'), ' · ',
+      el('a', { href: 'tel:+' + digits }, 'позвонить'));
+  };
+  list.replaceChildren(...rows.map((r) => {
+    const setStatus = async (st, btn) => {
+      busy(btn, true);
+      try { await db(`/rest/v1/feedback?id=eq.${r.id}`, { method: 'PATCH', body: { status: st }, prefer: 'return=minimal' }); renderFeedback(); updateCounts(); }
+      catch (e) { fail(e); busy(btn, false); }
+    };
+    return el('article', { class: 'item' },
+      el('div', { class: 'item__head' },
+        el('span', { class: 'badge' }, r.status === 'new' ? 'новое' : 'прочитано'),
+        r.lang ? el('span', { class: 'badge' }, r.lang) : null,
+        r.user_id ? el('span', { class: 'badge' }, 'с аккаунтом') : null,
+        el('span', { class: 'grow' }),
+        el('span', { class: 'muted' }, fmtDate(r.created_at))),
+      el('p', { class: 'item__body', style: 'white-space: pre-wrap' }, r.message),
+      el('p', { class: 'muted' },
+        r.contact ? el('span', {}, 'Контакт: ', contactLink(r.contact)) : 'Контакт не оставили',
+        r.page ? el('span', {}, ' · страница: ', el('a', { href: SITE.replace(/\/$/, '') + r.page, target: '_blank', rel: 'noopener' }, r.page)) : null),
+      el('div', { class: 'actions' },
+        r.status === 'new'
+          ? el('button', { class: 'btn', type: 'button', onclick: (e) => setStatus('done', e.target) }, 'Прочитано')
+          : el('button', { class: 'btn', type: 'button', onclick: (e) => setStatus('new', e.target) }, 'Вернуть в новые'),
+        el('span', { class: 'grow' }),
+        el('button', { class: 'btn danger', type: 'button', onclick: async (e) => {
+          if (!confirm('Удалить сообщение насовсем?')) return;
+          busy(e.target, true);
+          try { await db(`/rest/v1/feedback?id=eq.${r.id}`, { method: 'DELETE', prefer: 'return=minimal' }); renderFeedback(); updateCounts(); }
+          catch (err) { fail(err); busy(e.target, false); }
+        } }, 'Удалить')),
+    );
+  }));
+}
 
 /* ---------- comments ---------- */
 async function renderComments() {
@@ -586,6 +640,7 @@ document.addEventListener('DOMContentLoaded', () => {
     openTab(current);
   });
   $('#subs-filter').addEventListener('change', () => { skeleton.cards($('#subs-list')); renderSubs().catch((e) => { clearSkeletons(); fail(e); }); });
+  $('#feedback-filter').addEventListener('change', () => { skeleton.cards($('#feedback-list')); renderFeedback().catch((e) => { clearSkeletons(); fail(e); }); });
   $('#comments-filter').addEventListener('change', () => { skeleton.cards($('#comments-list')); renderComments().catch((e) => { clearSkeletons(); fail(e); }); });
   $('#users-q').addEventListener('input', () => renderUsers(false));
   $('#nl-month').addEventListener('change', async () => loadPicks(await siteTools()));

@@ -37,6 +37,7 @@
 <nav class="tabs" aria-label="Разделы">
   <a href="#overview" data-tab="overview">Обзор</a>
   <a href="#subs" data-tab="subs">Заявки <span class="count" data-count="submissions_new"></span></a>
+  <a href="#feedback" data-tab="feedback">Сообщения <span class="count" data-count="feedback_new"></span></a>
   <a href="#comments" data-tab="comments">Комментарии <span class="count" data-count="comments_pending"></span></a>
   <a href="#sites" data-tab="sites">Сайты</a>
   <a href="#articles" data-tab="articles">Статьи</a>
@@ -80,6 +81,21 @@
       </select>
     </div>
     <div id="subs-list" class="cards-list"></div>
+  </section>
+</div>
+
+<div class="tab" id="tab-feedback" hidden>
+  <section>
+    <div class="toolbar">
+      <h1 class="grow">Сообщения разработчику</h1>
+      <select id="feedback-filter" aria-label="Статус">
+        <option value="new">Новые</option>
+        <option value="done">Прочитанные</option>
+        <option value="">Все</option>
+      </select>
+    </div>
+    <p class="muted">Из круглой кнопки с логотипом внизу справа на каждой странице. Таблица <code>feedback</code>, см. <code>supabase/007_feedback.sql</code>.</p>
+    <div id="feedback-list" class="cards-list"></div>
   </section>
 </div>
 
