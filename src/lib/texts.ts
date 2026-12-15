@@ -187,7 +187,7 @@ export function privacy(lang: Lang): Section[] {
       h: 'The “Submit a site” form',
       p: has.backend
         ? [
-            'A submission is stored in the database: the link, name, category, your text, photos if you attach any, your email if you give it, and the IP address (against spam). If you are signed in, it is linked to your account.',
+            'A submission is stored in the database: the link, name, category, your text, photos if you attach any, your email if you give it, and the IP address (against spam). Submitting needs an account, and the submission is linked to it.',
             'Only the curator reads submissions. Ask and we’ll delete yours.',
           ]
         : [

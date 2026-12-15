@@ -28,7 +28,15 @@ const msg = { sent: t('submit.sent'), failed: t('submit.failed'), tooMany: t('su
         </p>
       </div>
 
-      <form class="form mt-12" data-submit-form data-email={email} data-phone={phone} data-msg={JSON.stringify(msg)} data-lang={lang} data-backend={BACKEND.enabled ? '' : undefined}>
+      {BACKEND.enabled && (
+        <div class="stack mt-12" style="--gap: var(--s-3)" data-submit-login hidden>
+          <p class="t-secondary">{t('submit.signInLead')}</p>
+          <div><a class="btn btn--solid btn--lg" href={u('/account', lang) + '?next=submit/'}>{t('submit.signIn')}</a></div>
+        </div>
+      )}
+
+      {/* with the backend on, only signed-in visitors get the form (shown by the script below) */}
+      <form class="form mt-12" data-submit-form hidden={BACKEND.enabled || undefined} data-email={email} data-phone={phone} data-msg={JSON.stringify(msg)} data-lang={lang} data-backend={BACKEND.enabled ? '' : undefined}>
         {/* bots fill every field; people never see this one */}
         <div class="visually-hidden" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off" /></label></div>
         <div class="field">
@@ -108,6 +116,17 @@ const msg = { sent: t('submit.sent'), failed: t('submit.failed'), tooMany: t('su
   import { enabled, sb, maybeSignedIn, getSession } from '~/scripts/backend';
   const form = document.querySelector<HTMLFormElement>('[data-submit-form]');
   const status = document.querySelector<HTMLElement>('[data-submit-status]');
+  // Submissions need an account: without one, show "sign in" instead of the form.
+  if (form?.hasAttribute('data-backend') && enabled) (async () => {
+    const session = maybeSignedIn() ? await getSession().catch(() => null) : null;
+    if (session) {
+      form.hidden = false;
+      const email = form.querySelector<HTMLInputElement>('#email');
+      if (email && !email.value && session.user.email) email.value = session.user.email;
+    } else {
+      document.querySelector<HTMLElement>('[data-submit-login]')?.removeAttribute('hidden');
+    }
+  })();
   let channel = form?.hasAttribute('data-backend') ? 'atlas' : 'mail';
   // "figma.com" → "https://figma.com"; then check it looks like an address
   const urlInput = form?.querySelector<HTMLInputElement>('#url');
@@ -170,7 +189,7 @@ const msg = { sent: t('submit.sent'), failed: t('submit.failed'), tooMany: t('su
       status.textContent = msg.sending;
       try {
         const client = await sb();
-        if (maybeSignedIn()) await getSession(); // attaches the user to the request when signed in
+        if (!(await getSession())) throw new Error('not signed in'); // the table takes signed-in users only
         const photos: string[] = [];
         for (const f of files.slice(0, 4)) {
           if (f.size > 5 * 1024 * 1024 || !/^image\/(png|jpe?g|webp)$/.test(f.type)) continue;
