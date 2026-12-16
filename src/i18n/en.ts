@@ -280,8 +280,9 @@ export const en = {
   'submit.tooMany': 'That’s a lot of suggestions in an hour. Try again later.',
   'submit.orChat': 'Or send it by',
   'submit.photosHintDirect': 'Up to 4 images, 5 MB each.',
-  'submit.signIn': 'Sign in to suggest a site',
-  'submit.signInLead': 'We take submissions from signed-in visitors only: less spam, and we can get back to you. It takes a moment with Google or email.',
+  'submit.authTitle': 'Sign in to send',
+  'submit.authText': 'Less spam, and we can get back to you. What you wrote is kept: once you’re signed in, it goes out by itself.',
+  'submit.afterSignIn': 'You’re signed in. Press it once more to send.',
   'submit.as': 'Sending as',
   'submit.subject': '{brand} submission',
 

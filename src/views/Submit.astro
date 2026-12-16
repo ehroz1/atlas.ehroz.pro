@@ -17,7 +17,7 @@ const email = (import.meta.env.PUBLIC_SUBMIT_EMAIL as string | undefined) ?? SIT
 const [leadBefore, leadAfter] = t('submit.lead', { criteria: '\u0000' }).split('\u0000');
 const phone = SITE.submitPhone;
 const googleIcon = '<svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.2-2 3.5-5.1 3.5-8.7Z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24Z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6h-4a12 12 0 0 0 0 10.8l4-3.1Z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.4.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9Z"/></svg>';
-const msg = { sent: t('submit.sent'), failed: t('submit.failed'), tooMany: t('submit.tooMany'), sending: t('submit.sending'), thanks: t('submit.thanks'), opened: t('submit.opened'), openedPhotos: t('submit.openedPhotos'), subject: t('submit.subject'), openedChat: t('submit.openedChat'), openedPhotosChat: t('submit.openedPhotosChat'), copiedChat: t('submit.copiedChat') };
+const msg = { sent: t('submit.sent'), failed: t('submit.failed'), tooMany: t('submit.tooMany'), sending: t('submit.sending'), thanks: t('submit.thanks'), opened: t('submit.opened'), openedPhotos: t('submit.openedPhotos'), subject: t('submit.subject'), openedChat: t('submit.openedChat'), openedPhotosChat: t('submit.openedPhotosChat'), copiedChat: t('submit.copiedChat'), afterSignIn: t('submit.afterSignIn') };
 ---
 <Base lang={lang} entry={entry} crumbs={[{ name: t('nav.submit'), path: '/submit' }]} crumbsContainer="container container--narrow">
   <div class="container container--narrow">
@@ -29,23 +29,7 @@ const msg = { sent: t('submit.sent'), failed: t('submit.failed'), tooMany: t('su
         </p>
       </div>
 
-      {BACKEND.enabled && (
-        <section class="submit-gate mt-12" aria-labelledby="submit-gate-h" data-submit-login hidden>
-          <h2 class="submit-gate__title" id="submit-gate-h">{t('submit.signIn')}</h2>
-          <p class="submit-gate__text">{t('submit.signInLead')}</p>
-          <div class="submit-gate__actions">
-            <button class="btn btn--solid btn--lg submit-gate__google" type="button" data-submit-google>
-              <Fragment set:html={googleIcon} />
-              {t('account.google')}
-            </button>
-            <a class="link t-small" href={u('/account', lang) + '?next=submit/'}>{t('signinPrompt.email')}</a>
-          </div>
-          <p class="t-meta" role="status" data-submit-login-status data-error={t('account.error')}></p>
-        </section>
-      )}
-
-      {/* with the backend on, only signed-in visitors get the form (shown by the script below) */}
-      <form class="form mt-12" data-submit-form hidden={BACKEND.enabled || undefined} data-email={email} data-phone={phone} data-msg={JSON.stringify(msg)} data-lang={lang} data-backend={BACKEND.enabled ? '' : undefined}>
+      <form class="form mt-12" data-submit-form data-email={email} data-phone={phone} data-msg={JSON.stringify(msg)} data-lang={lang} data-backend={BACKEND.enabled ? '' : undefined}>
         {/* bots fill every field; people never see this one */}
         <div class="visually-hidden" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off" /></label></div>
         <div class="field">
@@ -118,6 +102,24 @@ const msg = { sent: t('submit.sent'), failed: t('submit.failed'), tooMany: t('su
           </div>
         )}
       </form>
+
+      {/* with the backend on, sending needs an account: a guest gets this on "Send";
+          what they wrote is kept and goes out by itself once they are signed in */}
+      {BACKEND.enabled && (
+        <dialog class="submit-auth" aria-labelledby="submit-auth-h" aria-describedby="submit-auth-text" data-submit-auth>
+          <button class="submit-auth__close" type="button" aria-label={t('devmsg.close')} data-submit-auth-close>
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+          </button>
+          <h2 class="submit-auth__title" id="submit-auth-h">{t('submit.authTitle')}</h2>
+          <p class="submit-auth__text" id="submit-auth-text">{t('submit.authText')}</p>
+          <button class="btn btn--solid btn--lg submit-auth__google" type="button" data-submit-google>
+            <Fragment set:html={googleIcon} />
+            {t('account.google')}
+          </button>
+          <a class="submit-auth__email" href={u('/account', lang) + '?next=submit/'} data-submit-email>{t('signinPrompt.email')}</a>
+          <p class="submit-auth__status" role="status" data-submit-auth-status data-error={t('account.error')}></p>
+        </dialog>
+      )}
     </div>
   </div>
 </Base>
@@ -126,31 +128,106 @@ const msg = { sent: t('submit.sent'), failed: t('submit.failed'), tooMany: t('su
   import { enabled, sb, maybeSignedIn, getSession } from '~/scripts/backend';
   const form = document.querySelector<HTMLFormElement>('[data-submit-form]');
   const status = document.querySelector<HTMLElement>('[data-submit-status]');
-  // Submissions need an account: without one, show "sign in" instead of the form.
-  if (form?.hasAttribute('data-backend') && enabled) (async () => {
-    const session = maybeSignedIn() ? await getSession().catch(() => null) : null;
-    if (session) {
-      form.hidden = false;
-      const email = form.querySelector<HTMLInputElement>('#email');
-      // defaultValue, not value: form.reset() after sending keeps it
-      if (email && !email.value && session.user.email) email.defaultValue = session.user.email;
-      const as = form.querySelector<HTMLElement>('[data-submit-as]');
-      if (as && session.user.email) { as.textContent = `${as.dataset.label} ${session.user.email}`; as.hidden = false; }
-    } else {
-      const gate = document.querySelector<HTMLElement>('[data-submit-login]');
-      if (!gate) return;
-      gate.hidden = false;
-      const st = gate.querySelector<HTMLElement>('[data-submit-login-status]')!;
-      // Google: straight back to this page, the form opens signed in
-      gate.querySelector('[data-submit-google]')?.addEventListener('click', async () => {
-        (window as any).atlasTrack?.('sign_in', { method: 'google', from: 'submit' });
-        try {
-          const { error } = await (await sb()).auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.href.split('#')[0] } });
-          if (error) throw error;
-        } catch { st.textContent = st.dataset.error ?? ''; }
-      });
+  /* -- Sending needs an account (backend on) ----------------------------
+     A guest fills the form as usual; "Send" opens the sign-in dialog. The
+     draft (fields, photos, channel) goes to IndexedDB first, because Google
+     sign-in leaves the page. Back here signed in, the form is filled again
+     and, for the Atlas channel, sent by itself. */
+  const gated = !!form?.hasAttribute('data-backend') && enabled;
+  const auth = document.querySelector<HTMLDialogElement>('[data-submit-auth]');
+  type Draft = { at: number; channel: string; fields: Record<string, string>; maker: boolean; files: File[] };
+  const DRAFT_TTL = 60 * 60 * 1000;
+  const idb = <T,>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T> | void) =>
+    new Promise<T | undefined>((resolve, reject) => {
+      const open = indexedDB.open('atlas-submit', 1);
+      open.onupgradeneeded = () => open.result.createObjectStore('draft');
+      open.onerror = () => reject(open.error);
+      open.onsuccess = () => {
+        const tx = open.result.transaction('draft', mode);
+        const req = fn(tx.objectStore('draft'));
+        tx.oncomplete = () => { open.result.close(); resolve(req ? req.result : undefined); };
+        tx.onerror = () => reject(tx.error);
+      };
+    });
+  const saveDraft = (d: Draft) => idb('readwrite', (s) => s.put(d, 'draft')).catch(() => {});
+  const takeDraft = async () => {
+    const d = await idb<Draft>('readonly', (s) => s.get('draft')).catch(() => undefined);
+    if (d) await idb('readwrite', (s) => s.delete('draft')).catch(() => {});
+    return d && Date.now() - d.at < DRAFT_TTL ? d : undefined;
+  };
+  const FIELDS = ['url', 'name', 'category', 'why', 'email'];
+
+  let signedIn = false;
+  const showAccount = (email?: string) => {
+    const field = form?.querySelector<HTMLInputElement>('#email');
+    // defaultValue, not value: form.reset() after sending keeps it
+    if (field && email) { if (!field.value) field.value = email; field.defaultValue = email; }
+    const as = form?.querySelector<HTMLElement>('[data-submit-as]');
+    if (as && email) { as.textContent = `${as.dataset.label} ${email}`; as.hidden = false; }
+  };
+
+  const openAuth = () => {
+    if (!auth) return;
+    auth.showModal();
+    requestAnimationFrame(() => auth.classList.add('is-in'));
+    (window as any).atlasTrack?.('signin_prompt_shown', { kind: 'submit' });
+  };
+  const closeAuth = () => { auth?.classList.remove('is-in'); auth?.close(); };
+  auth?.addEventListener('click', (e) => {
+    const el = e.target as HTMLElement;
+    if (el === auth || el.closest('[data-submit-auth-close]')) closeAuth(); // ✕ or the backdrop
+  });
+  auth?.addEventListener('close', () => {
+    auth.classList.remove('is-in');
+    form?.querySelector<HTMLButtonElement>(`[data-channel="${channel}"]`)?.focus();
+  });
+  auth?.querySelector('[data-submit-google]')?.addEventListener('click', async () => {
+    const st = auth.querySelector<HTMLElement>('[data-submit-auth-status]')!;
+    (window as any).atlasTrack?.('sign_in', { method: 'google', from: 'submit' });
+    try {
+      const { error } = await (await sb()).auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.href.split('#')[0] } });
+      if (error) throw error;
+    } catch { st.textContent = st.dataset.error ?? ''; }
+  });
+
+  /** guest pressed Send: keep what they wrote, then ask them to sign in */
+  const holdForSignIn = async () => {
+    if (!form) return;
+    const d = new FormData(form);
+    const fields: Record<string, string> = {};
+    for (const k of FIELDS) fields[k] = String(d.get(k) ?? '');
+    await saveDraft({ at: Date.now(), channel, fields, maker: !!d.get('maker'), files: (d.getAll('photos') as File[]).filter((f) => f.size > 0).slice(0, 4) });
+    openAuth();
+  };
+
+  const ready = gated ? (async () => {
+    const session = maybeSignedIn() || location.search.includes('code=') ? await getSession().catch(() => null) : null;
+    signedIn = !!session;
+    if (session) showAccount(session.user.email);
+    const draft = await takeDraft();
+    if (!draft || !form) return;
+    for (const k of FIELDS) {
+      const el = form.querySelector<HTMLInputElement>(`[name="${k}"]`);
+      if (el && draft.fields[k] && (k !== 'email' || !el.value)) el.value = draft.fields[k];
     }
-  })();
+    const maker = form.querySelector<HTMLInputElement>('[name="maker"]');
+    if (maker) maker.checked = draft.maker;
+    if (draft.files.length && photos) {
+      try {
+        const dt = new DataTransfer();
+        draft.files.forEach((f) => dt.items.add(f));
+        photos.files = dt.files;
+        photos.dispatchEvent(new Event('change'));
+      } catch {}
+    }
+    if (!signedIn) return;
+    channel = draft.channel;
+    const btn = form.querySelector<HTMLButtonElement>(`[data-channel="${channel}"]`) ?? undefined;
+    // chats and mail open a new window: that needs the visitor's own click
+    if (channel === 'atlas') form.requestSubmit(btn);
+    else if (status) { status.textContent = JSON.parse(form.dataset.msg ?? '{}').afterSignIn ?? ''; btn?.focus(); }
+  })() : Promise.resolve();
+
   let channel = form?.hasAttribute('data-backend') ? 'atlas' : 'mail';
   // "figma.com" → "https://figma.com"; then check it looks like an address
   const urlInput = form?.querySelector<HTMLInputElement>('#url');
@@ -181,10 +258,16 @@ const msg = { sent: t('submit.sent'), failed: t('submit.failed'), tooMany: t('su
   urlInput?.addEventListener('input', () => { urlInput.setCustomValidity(''); urlInput.removeAttribute('aria-invalid'); });
   form?.querySelectorAll<HTMLButtonElement>('[data-channel]').forEach((b) =>
     b.addEventListener('click', () => { channel = b.dataset.channel ?? 'mail'; normalizeUrl(); }));
+  const g0 = (k: string) => String(form?.querySelector<HTMLInputElement>(`[name="${k}"]`)?.value ?? '').trim();
   form?.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!status) return;
     const msg = JSON.parse(form.dataset.msg ?? '{}');
+    if (gated && !g0('website')) {
+      await ready;
+      if (!signedIn) signedIn = !!(await getSession().catch(() => null));
+      if (!signedIn) return void holdForSignIn();
+    }
     const d = new FormData(form);
     const g = (k: string) => String(d.get(k) ?? '').trim();
     const body = [
@@ -213,7 +296,6 @@ const msg = { sent: t('submit.sent'), failed: t('submit.failed'), tooMany: t('su
       status.textContent = msg.sending;
       try {
         const client = await sb();
-        if (!(await getSession())) throw new Error('not signed in'); // the table takes signed-in users only
         const photos: string[] = [];
         for (const f of files.slice(0, 4)) {
           if (f.size > 5 * 1024 * 1024 || !/^image\/(png|jpe?g|webp)$/.test(f.type)) continue;
@@ -269,17 +351,57 @@ const msg = { sent: t('submit.sent'), failed: t('submit.failed'), tooMany: t('su
 </script>
 
 <style>
-  .submit-gate {
-    padding: var(--s-8) var(--s-6);
-    background: var(--c-panel);
+  .submit-auth {
+    width: min(24rem, calc(100vw - 2 * var(--s-4)));
+    max-height: calc(100dvh - 2 * var(--s-4));
+    margin: auto;
+    padding: var(--s-8) var(--s-6) var(--s-6);
+    overflow: auto;
     border: var(--border);
     border-radius: var(--r-panel);
+    background: var(--c-panel);
+    color: var(--c-text);
+    box-shadow: var(--shadow-float);
     text-align: center;
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+    transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
   }
-  .submit-gate__title { font-size: var(--fs-17); font-weight: var(--fw-medium); line-height: var(--lh-snug); }
-  .submit-gate__text { max-width: 30rem; margin: var(--s-2) auto 0; color: var(--c-text-2); font-size: var(--fs-14); line-height: var(--lh-body); text-wrap: pretty; }
-  .submit-gate__actions { display: flex; flex-direction: column; align-items: center; gap: var(--s-4); margin-top: var(--s-6); }
-  .submit-gate__google { gap: var(--s-2); }
-  .submit-gate [role=status]:empty { display: none; }
-  .submit-gate [role=status] { margin-top: var(--s-3); }
+  .submit-auth.is-in { opacity: 1; transform: none; }
+  .submit-auth::backdrop { background: rgb(0 0 0 / 0.5); }
+  @media (max-width: 40rem) {
+    .submit-auth { margin: auto var(--s-2) var(--s-2); width: auto; max-width: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { .submit-auth { transition: none; transform: none; } }
+  :global(.no-motion) .submit-auth { transition: none; transform: none; }
+
+  .submit-auth__close {
+    position: absolute;
+    top: var(--s-3);
+    right: var(--s-3);
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border: 0;
+    border-radius: var(--r-pill);
+    background: transparent;
+    color: var(--c-text-2);
+    cursor: pointer;
+  }
+  @media (hover: hover) { .submit-auth__close:hover { background: var(--c-fill); color: var(--c-text); } }
+  .submit-auth__title { font-size: var(--fs-17); font-weight: var(--fw-medium); line-height: var(--lh-snug); text-wrap: balance; }
+  .submit-auth__text { margin-top: var(--s-2); color: var(--c-text-2); font-size: var(--fs-14); line-height: var(--lh-body); text-wrap: pretty; }
+  .submit-auth__google { width: 100%; justify-content: center; gap: var(--s-2); margin-top: var(--s-6); }
+  .submit-auth__email {
+    display: inline-block;
+    margin-top: var(--s-4);
+    color: var(--c-text-2);
+    font-size: var(--fs-14);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  @media (hover: hover) { .submit-auth__email:hover { color: var(--c-text); } }
+  .submit-auth__status:empty { display: none; }
+  .submit-auth__status { margin-top: var(--s-3); color: var(--c-text-2); font-size: var(--fs-14); }
 </style>
