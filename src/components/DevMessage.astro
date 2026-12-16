@@ -9,6 +9,12 @@
  * feedback_add_contact(id, contact) attaches it to that same message.
  * The admin reads them on /admin/#feedback.
  *
+ * Replies without an account: the message id (a random UUID made in the
+ * browser) is kept in localStorage. The admin answers on /admin/#feedback; on
+ * the next visit the RPC feedback_thread(ids) (supabase/008_feedback_replies.sql)
+ * returns the answer, the round button gets a dot and the dialog shows the
+ * thread. Only the browser that wrote the message knows the id.
+ *
  * Without the backend the message opens in the visitor's mail app instead,
  * addressed to AUTHOR.email, and there is no step 2 (the letter has a sender).
  */
@@ -26,6 +32,11 @@ const msg = {
   invalid: t('devmsg.contactInvalid'),
   done: t('devmsg.doneLead'),
   subject: t('devmsg.mailSubject'),
+  openUnread: t('devmsg.openUnread'),
+  open: t('devmsg.open'),
+  you: t('devmsg.you'),
+  reply: t('devmsg.reply'),
+  waiting: t('devmsg.waiting'),
 };
 ---
 <button class="devmsg-fab" type="button" aria-haspopup="dialog" aria-label={t('devmsg.open')} title={t('devmsg.open')} data-devmsg-open>
@@ -45,6 +56,10 @@ const msg = {
   <form class="devmsg__step" data-devmsg-step="message" novalidate>
     <h2 class="devmsg__title" id="devmsg-title" tabindex="-1">{t('devmsg.title')}</h2>
     <p class="devmsg__lead">{t('devmsg.lead')}</p>
+    <section class="devmsg__thread" data-devmsg-thread aria-labelledby="devmsg-thread-title" hidden>
+      <h3 class="devmsg__thread-title" id="devmsg-thread-title">{t('devmsg.threadTitle')}</h3>
+      <ol class="devmsg__list" data-devmsg-list></ol>
+    </section>
     <label class="visually-hidden" for="devmsg-text">{t('devmsg.label')}</label>
     <textarea class="textarea devmsg__text" id="devmsg-text" name="message" rows="5" maxlength="4000" required
       placeholder={t('devmsg.placeholder')}></textarea>
@@ -92,6 +107,87 @@ const msg = {
     const track = (name: string, params?: Record<string, unknown>) => (window as any).atlasTrack?.(name, params);
     let sentId = '';
 
+    // ids of the messages this browser has sent, and the replies it has already seen
+    const KEY = 'atlas.devmsg';
+    type Store = { ids: string[]; seen: Record<string, string> };
+    const read = (): Store => {
+      try {
+        const v = JSON.parse(localStorage.getItem(KEY) ?? '{}');
+        return { ids: Array.isArray(v.ids) ? v.ids.filter((x: unknown) => typeof x === 'string').slice(-30) : [], seen: v.seen && typeof v.seen === 'object' ? v.seen : {} };
+      } catch { return { ids: [], seen: {} }; }
+    };
+    const write = (v: Store) => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* storage blocked: replies just won't show */ } };
+
+    type Row = { id: string; message: string; reply: string | null; created_at: string; replied_at: string | null };
+    const threadBox = dlg.querySelector<HTMLElement>('[data-devmsg-thread]')!;
+    const list = dlg.querySelector<HTMLOListElement>('[data-devmsg-list]')!;
+    const fmt = new Intl.DateTimeFormat(dlg.dataset.lang === 'ru' ? 'ru-RU' : 'en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    let rows: Row[] = [];
+
+    const fetchThread = async (): Promise<Row[]> => {
+      const { ids } = read();
+      if (!enabled || !ids.length) return [];
+      const client = await sb();
+      const { data, error } = await client.rpc('feedback_thread', { p_ids: ids });
+      if (error) throw error;
+      return (data ?? []) as Row[];
+    };
+    const unread = (list: Row[]) => {
+      const { seen } = read();
+      return list.some((r) => r.reply && seen[r.id] !== r.replied_at);
+    };
+    const flag = (on: boolean) => {
+      if (on) fab.setAttribute('data-unread', '');
+      else fab.removeAttribute('data-unread');
+      const label = on ? msg.openUnread : msg.open;
+      fab.setAttribute('aria-label', label);
+      fab.title = label;
+    };
+    const render = () => {
+      // textContent only: replies are never parsed as HTML
+      list.replaceChildren(...rows.map((r) => {
+        const li = document.createElement('li');
+        li.className = 'devmsg__item';
+        const mine = document.createElement('p');
+        mine.className = 'devmsg__bubble devmsg__bubble--me';
+        const who = document.createElement('span');
+        who.className = 'devmsg__who';
+        who.textContent = `${msg.you} · ${fmt.format(new Date(r.created_at))}`;
+        const body = document.createElement('span');
+        body.textContent = r.message;
+        mine.append(who, body);
+        li.append(mine);
+        const ans = document.createElement('p');
+        if (r.reply) {
+          ans.className = 'devmsg__bubble devmsg__bubble--reply';
+          const w = document.createElement('span');
+          w.className = 'devmsg__who';
+          w.textContent = `${msg.reply}${r.replied_at ? ' · ' + fmt.format(new Date(r.replied_at)) : ''}`;
+          const b = document.createElement('span');
+          b.textContent = r.reply;
+          ans.append(w, b);
+        } else {
+          ans.className = 'devmsg__waiting';
+          ans.textContent = msg.waiting;
+        }
+        li.append(ans);
+        return li;
+      }));
+      threadBox.hidden = rows.length === 0;
+    };
+    const markSeen = () => {
+      const v = read();
+      rows.forEach((r) => { if (r.reply && r.replied_at) v.seen[r.id] = r.replied_at; });
+      write(v);
+      flag(false);
+    };
+
+    // on page load, only for a visitor who has written before: is there a new reply?
+    if (read().ids.length) {
+      const idle = (window as any).requestIdleCallback ?? ((f: () => void) => setTimeout(f, 1500));
+      idle(() => { fetchThread().then((r) => { rows = r; flag(unread(r)); }).catch(() => {}); });
+    }
+
     const show = (name: string) => {
       steps.forEach((s) => (s.hidden = s.dataset.devmsgStep !== name));
       const step = dlg.querySelector<HTMLElement>(`[data-devmsg-step=${name}]`)!;
@@ -114,6 +210,10 @@ const msg = {
       requestAnimationFrame(() => dlg.classList.add('is-in'));
       show('message');
       track('devmsg_open');
+      if (read().ids.length) {
+        render(); // what we already have, now
+        fetchThread().then((r) => { rows = r; render(); markSeen(); }).catch(() => {});
+      }
     };
     const close = () => {
       dlg.classList.remove('is-in');
@@ -164,6 +264,10 @@ const msg = {
         });
         if (error) throw error;
         sentId = id;
+        const v = read();
+        v.ids = [...v.ids, id].slice(-30);
+        write(v);
+        rows = [...rows, { id, message: message.slice(0, 4000), reply: null, created_at: new Date().toISOString(), replied_at: null }];
         track('devmsg_send', { channel: 'atlas' });
         show('contact');
       } catch (err) {
@@ -230,6 +334,18 @@ const msg = {
   @media (hover: hover) {
     .devmsg-fab:hover { background: var(--c-chrome-hover); }
     .devmsg-fab:hover svg { transform: rotate(-18deg); }
+  }
+  /* a reply is waiting */
+  .devmsg-fab[data-unread]::after {
+    content: '';
+    position: absolute;
+    top: 0.2rem;
+    right: 0.2rem;
+    width: 0.8rem;
+    height: 0.8rem;
+    border: 2px solid var(--c-chrome);
+    border-radius: var(--r-pill);
+    background: var(--c-accent);
   }
   .devmsg-fab:active { transform: scale(0.94); }
   .devmsg-fab:focus-visible { outline: 2px solid var(--c-line-active); outline-offset: 3px; }
@@ -303,6 +419,15 @@ const msg = {
   .devmsg .input { width: 100%; }
   .devmsg__status:empty { display: none; }
   .devmsg__status { margin-top: var(--s-2); font-size: var(--fs-13); color: var(--c-signal); }
+  .devmsg__thread { margin-top: var(--s-4); padding-top: var(--s-3); border-top: var(--border); }
+  .devmsg__thread-title { font-size: var(--fs-13); font-weight: var(--fw-medium); color: var(--c-text-2); }
+  .devmsg__list { display: grid; gap: var(--s-3); max-height: 14rem; margin-top: var(--s-3); padding: 0; overflow: auto; list-style: none; }
+  .devmsg :global(.devmsg__item) { display: grid; gap: var(--s-2); }
+  .devmsg :global(.devmsg__bubble) { display: grid; gap: 2px; padding: var(--s-2) var(--s-3); border-radius: var(--r-panel); font-size: var(--fs-14); line-height: var(--lh-body); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .devmsg :global(.devmsg__bubble--me) { background: var(--c-fill); }
+  .devmsg :global(.devmsg__bubble--reply) { background: var(--c-accent-tint); }
+  .devmsg :global(.devmsg__who) { font-size: var(--fs-13); color: var(--c-text-2); }
+  .devmsg :global(.devmsg__waiting) { font-size: var(--fs-13); color: var(--c-text-2); }
   .devmsg__submit { width: 100%; justify-content: center; margin-top: var(--s-4); }
   .devmsg__row { display: flex; justify-content: flex-end; gap: var(--s-2); margin-top: var(--s-4); }
 </style>
