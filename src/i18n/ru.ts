@@ -280,6 +280,9 @@ export const ru: Record<UIKey, string> = {
   'submit.tooMany': 'Слишком много заявок за час. Попробуйте позже.',
   'submit.orChat': 'Или отправьте через',
   'submit.photosHintDirect': 'До 4 картинок, по 5 МБ.',
+  'submit.signIn': 'Войдите, чтобы предложить сайт',
+  'submit.signInLead': 'Заявки принимаем только от зарегистрированных: так меньше спама, и мы сможем ответить. Это быстро — через Google или почту.',
+  'submit.as': 'Отправляется от',
   'submit.subject': 'Заявка в {brand}',
 
   'footer.note': 'Собрано вручную.',
