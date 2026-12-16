@@ -655,7 +655,7 @@ export const en = {
   'devmsg.failed': 'Couldn’t send. Check your connection and try again.',
   'devmsg.tooMany': 'Too many messages in a row. Try again in an hour.',
   'devmsg.sentTitle': 'Thanks, message sent',
-  'devmsg.sentLead': 'Want a reply? Leave an email or a phone number. This is optional.',
+  'devmsg.sentLead': 'The reply will show up here: open this button again. Want it by email as well? Leave an email or a phone number. This is optional.',
   'devmsg.contactLabel': 'Email or phone',
   'devmsg.contactPlaceholder': 'you@example.com or +7 777 000 00 00',
   'devmsg.contactInvalid': 'Enter an email or a phone number',
@@ -664,6 +664,11 @@ export const en = {
   'devmsg.doneTitle': 'Got it',
   'devmsg.doneLead': 'I’ll get back to you at {contact}.',
   'devmsg.doneClose': 'Close',
+  'devmsg.threadTitle': 'Your messages',
+  'devmsg.you': 'You',
+  'devmsg.reply': 'Reply',
+  'devmsg.waiting': 'No reply yet. Check back later, it will appear here.',
+  'devmsg.openUnread': 'Message the developer: you have a reply',
   'devmsg.mailSubject': 'Message from Atlas',
 } as const;
 

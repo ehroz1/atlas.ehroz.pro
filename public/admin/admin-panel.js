@@ -431,9 +431,20 @@ async function renderFeedback() {
       try { await db(`/rest/v1/feedback?id=eq.${r.id}`, { method: 'PATCH', body: { status: st }, prefer: 'return=minimal' }); renderFeedback(); updateCounts(); }
       catch (e) { fail(e); busy(btn, false); }
     };
+    // answer shown to the visitor on the site (no account needed), see 008_feedback_replies.sql
+    const answer = el('textarea', { rows: 3, maxlength: 4000, 'aria-label': 'Ответ на сайте', placeholder: 'Ответ посетителю: он увидит его на сайте, в окне «Написать разработчику»' });
+    answer.value = r.reply || '';
+    const saveBtn = el('button', { class: 'btn', type: 'button', onclick: async (e) => {
+      const v = answer.value.trim();
+      if (!v) { answer.focus(); return; }
+      busy(e.target, true);
+      try { await db(`/rest/v1/feedback?id=eq.${r.id}`, { method: 'PATCH', body: { reply: v.slice(0, 4000), replied_at: new Date().toISOString(), status: 'done' }, prefer: 'return=minimal' }); renderFeedback(); updateCounts(); }
+      catch (err) { if (err.status === 400) alert('Нужна миграция supabase/008_feedback_replies.sql'); else fail(err); busy(e.target, false); }
+    } }, r.reply ? 'Обновить ответ' : 'Ответить на сайте');
     return el('article', { class: 'item' },
       el('div', { class: 'item__head' },
         el('span', { class: 'badge' }, r.status === 'new' ? 'новое' : 'прочитано'),
+        r.reply ? el('span', { class: 'badge' }, 'есть ответ') : null,
         r.lang ? el('span', { class: 'badge' }, r.lang) : null,
         r.user_id ? el('span', { class: 'badge' }, 'с аккаунтом') : null,
         el('span', { class: 'grow' }),
@@ -442,7 +453,10 @@ async function renderFeedback() {
       el('p', { class: 'muted' },
         r.contact ? el('span', {}, 'Контакт: ', contactLink(r.contact)) : 'Контакт не оставили',
         r.page ? el('span', {}, ' · страница: ', el('a', { href: SITE.replace(/\/$/, '') + r.page, target: '_blank', rel: 'noopener' }, r.page)) : null),
+      answer,
+      r.replied_at ? el('p', { class: 'muted' }, 'Ответ на сайте от ' + fmtDate(r.replied_at)) : null,
       el('div', { class: 'actions' },
+        saveBtn,
         r.status === 'new'
           ? el('button', { class: 'btn', type: 'button', onclick: (e) => setStatus('done', e.target) }, 'Прочитано')
           : el('button', { class: 'btn', type: 'button', onclick: (e) => setStatus('new', e.target) }, 'Вернуть в новые'),
