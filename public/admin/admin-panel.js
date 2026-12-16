@@ -417,6 +417,12 @@ async function renderFeedback() {
     throw e;
   }
   if (!rows.length) { list.replaceChildren(el('p', { class: 'muted' }, status === 'new' ? 'Новых сообщений нет.' : 'Сообщений нет.')); return; }
+  // replies shown to the visitor on the site (supabase/009_feedback_replies.sql)
+  let replies = {};
+  try {
+    const rs = await db(`/rest/v1/feedback_replies?select=*&feedback_id=in.(${rows.map((r) => r.id).join(',')})&order=created_at.asc`);
+    for (const x of rs) (replies[x.feedback_id] ||= []).push(x);
+  } catch (e) { if (e.status !== 404) throw e; replies = null; }
   const contactLink = (c) => {
     if (c.includes('@')) return el('a', { href: 'mailto:' + c }, c);
     const digits = c.replace(/\D/g, '');
@@ -424,6 +430,24 @@ async function renderFeedback() {
       el('a', { href: 'https://wa.me/' + digits, target: '_blank', rel: 'noopener' }, 'WhatsApp'), ' · ',
       el('a', { href: 'https://t.me/+' + digits, target: '_blank', rel: 'noopener' }, 'Telegram'), ' · ',
       el('a', { href: 'tel:+' + digits }, 'позвонить'));
+  };
+  // the reply appears in the visitor's dialog on the site, no email or account needed
+  const replyBox = (r, replies) => {
+    if (replies === null) return el('p', { class: 'muted' }, 'Ответы на сайте: выполните supabase/009_feedback_replies.sql в Supabase → SQL Editor.');
+    if (!r.token) return el('p', { class: 'muted' }, 'Это сообщение отправлено до ответов на сайте, ответить в окне нельзя.');
+    const ta = el('textarea', { class: 'textarea', rows: '3', maxlength: '4000', placeholder: 'Ответ, который человек увидит в окне «Написать разработчику» на сайте' });
+    const btn = el('button', { class: 'btn', type: 'button', onclick: async () => {
+      const body = ta.value.trim();
+      if (!body) return;
+      busy(btn, true);
+      try {
+        await db('/rest/v1/feedback_replies', { method: 'POST', body: { feedback_id: r.id, body }, prefer: 'return=minimal' });
+        if (r.status === 'new') await db(`/rest/v1/feedback?id=eq.${r.id}`, { method: 'PATCH', body: { status: 'done' }, prefer: 'return=minimal' });
+        toast('Ответ отправлен: человек увидит его на сайте');
+        renderFeedback(); updateCounts();
+      } catch (e) { fail(e); busy(btn, false); }
+    } }, 'Ответить на сайте');
+    return el('div', { class: 'reply-box' }, ta, el('div', { class: 'actions' }, btn));
   };
   list.replaceChildren(...rows.map((r) => {
     const setStatus = async (st, btn) => {
@@ -440,8 +464,11 @@ async function renderFeedback() {
         el('span', { class: 'muted' }, fmtDate(r.created_at))),
       el('p', { class: 'item__body', style: 'white-space: pre-wrap' }, r.message),
       el('p', { class: 'muted' },
-        r.contact ? el('span', {}, 'Контакт: ', contactLink(r.contact)) : 'Контакт не оставили',
+        r.contact ? el('span', {}, 'Контакт: ', contactLink(r.contact)) : null,
         r.page ? el('span', {}, ' · страница: ', el('a', { href: SITE.replace(/\/$/, '') + r.page, target: '_blank', rel: 'noopener' }, r.page)) : null),
+      ...(replies?.[r.id] || []).map((x) => el('p', { class: 'item__body', style: 'white-space: pre-wrap; border-left: 2px solid var(--accent, #2a78ff); padding-left: 10px' },
+        el('span', { class: 'muted' }, 'Ваш ответ · ' + fmtDate(x.created_at) + ' — '), x.body)),
+      replyBox(r, replies),
       el('div', { class: 'actions' },
         r.status === 'new'
           ? el('button', { class: 'btn', type: 'button', onclick: (e) => setStatus('done', e.target) }, 'Прочитано')

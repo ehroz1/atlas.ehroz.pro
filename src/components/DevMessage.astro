@@ -3,14 +3,14 @@
  * "Message the developer": a round button with the Atlas globe, fixed to the
  * bottom right of every page. It opens a dialog with one text field.
  *
- * Step 1, the message: goes to the Supabase table `feedback`
- * (supabase/007_feedback.sql) with an id made in the browser.
- * Step 2, optional: "want a reply? leave an email or a phone" → the RPC
- * feedback_add_contact(id, contact) attaches it to that same message.
- * The admin reads them on /admin/#feedback.
+ * The message goes to the Supabase table `feedback` (supabase/007_feedback.sql)
+ * together with a random secret (token) kept in this browser's localStorage.
+ * The developer's reply (admin → /admin/#feedback) is shown in this same
+ * window: feedback_thread(token) returns the visitor's own conversation
+ * (supabase/009_feedback_replies.sql). No account, no email asked for.
  *
  * Without the backend the message opens in the visitor's mail app instead,
- * addressed to AUTHOR.email, and there is no step 2 (the letter has a sender).
+ * addressed to AUTHOR.email.
  */
 import { AUTHOR } from '~/site.config';
 import { useTranslations, type Lang } from '~/i18n';
@@ -23,8 +23,10 @@ const msg = {
   send: t('devmsg.send'),
   failed: t('devmsg.failed'),
   tooMany: t('devmsg.tooMany'),
-  invalid: t('devmsg.contactInvalid'),
-  done: t('devmsg.doneLead'),
+  sent: t('devmsg.sentNote'),
+  you: t('devmsg.you'),
+  dev: t('devmsg.dev'),
+  newReply: t('devmsg.newReply'),
   subject: t('devmsg.mailSubject'),
 };
 ---
@@ -42,9 +44,10 @@ const msg = {
     <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
   </button>
 
-  <form class="devmsg__step" data-devmsg-step="message" novalidate>
+  <form class="devmsg__step" novalidate>
     <h2 class="devmsg__title" id="devmsg-title" tabindex="-1">{t('devmsg.title')}</h2>
     <p class="devmsg__lead">{t('devmsg.lead')}</p>
+    <ol class="devmsg__thread" data-devmsg-thread aria-live="polite" hidden></ol>
     <label class="visually-hidden" for="devmsg-text">{t('devmsg.label')}</label>
     <textarea class="textarea devmsg__text" id="devmsg-text" name="message" rows="5" maxlength="4000" required
       placeholder={t('devmsg.placeholder')}></textarea>
@@ -53,67 +56,90 @@ const msg = {
     <button class="btn btn--accent devmsg__submit" type="submit" data-devmsg-send disabled>{t('devmsg.send')}</button>
   </form>
 
-  <form class="devmsg__step" data-devmsg-step="contact" novalidate hidden>
-    <h2 class="devmsg__title" tabindex="-1">{t('devmsg.sentTitle')}</h2>
-    <p class="devmsg__lead">{t('devmsg.sentLead')}</p>
-    <label class="field__label devmsg__label" for="devmsg-contact">{t('devmsg.contactLabel')}</label>
-    <input class="input" id="devmsg-contact" name="contact" type="text" inputmode="email" autocomplete="email" maxlength="200"
-      placeholder={t('devmsg.contactPlaceholder')} aria-describedby="devmsg-contact-status" />
-    <p class="devmsg__status" id="devmsg-contact-status" role="status" data-devmsg-status></p>
-    <div class="devmsg__row">
-      <button class="btn btn--ghost" type="button" data-devmsg-close>{t('devmsg.skip')}</button>
-      <button class="btn btn--accent" type="submit">{t('devmsg.contactSave')}</button>
-    </div>
-  </form>
-
-  <div class="devmsg__step" data-devmsg-step="done" hidden>
-    <h2 class="devmsg__title" tabindex="-1">{t('devmsg.doneTitle')}</h2>
-    <p class="devmsg__lead" data-devmsg-done></p>
-    <div class="devmsg__row">
-      <button class="btn btn--accent" type="button" data-devmsg-close>{t('devmsg.doneClose')}</button>
-    </div>
-  </div>
 </dialog>
 
 <script>
-  import { enabled, sb, maybeSignedIn, getSession } from '~/scripts/backend';
+  import { enabled, sb } from '~/scripts/backend';
 
   const dlg = document.querySelector<HTMLDialogElement>('[data-devmsg]');
   const fab = document.querySelector<HTMLButtonElement>('[data-devmsg-open]');
 
   if (dlg && fab) {
     const msg = JSON.parse(dlg.dataset.msg ?? '{}') as Record<string, string>;
-    const steps = dlg.querySelectorAll<HTMLElement>('[data-devmsg-step]');
-    const msgForm = dlg.querySelector<HTMLFormElement>('[data-devmsg-step=message]')!;
-    const contactForm = dlg.querySelector<HTMLFormElement>('[data-devmsg-step=contact]')!;
+    const msgForm = dlg.querySelector<HTMLFormElement>('form')!;
     const text = msgForm.querySelector<HTMLTextAreaElement>('textarea')!;
     const send = msgForm.querySelector<HTMLButtonElement>('[data-devmsg-send]')!;
-    const contact = contactForm.querySelector<HTMLInputElement>('input')!;
+    const thread = dlg.querySelector<HTMLOListElement>('[data-devmsg-thread]')!;
+    const statusEl = msgForm.querySelector<HTMLElement>('[data-devmsg-status]')!;
     const track = (name: string, params?: Record<string, unknown>) => (window as any).atlasTrack?.(name, params);
-    let sentId = '';
 
-    const show = (name: string) => {
-      steps.forEach((s) => (s.hidden = s.dataset.devmsgStep !== name));
-      const step = dlg.querySelector<HTMLElement>(`[data-devmsg-step=${name}]`)!;
-      step.querySelectorAll<HTMLElement>('[data-devmsg-status]').forEach((s) => (s.textContent = ''));
-      if (name === 'contact') contact.focus();
-      else if (name === 'message') text.focus();
-      else step.querySelector<HTMLElement>('.devmsg__title')?.focus();
+    // The secret that ties this browser to its conversation. Without storage
+    // (private mode) messages still go through, there is just no thread to come back to.
+    const TOKEN_KEY = 'atlas.devmsg.token';
+    const SEEN_KEY = 'atlas.devmsg.seen';
+    const store = {
+      get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } },
+      set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch {} },
     };
-    const status = (form: HTMLElement, s: string) => { form.querySelector<HTMLElement>('[data-devmsg-status]')!.textContent = s; };
+    const token = () => store.get(TOKEN_KEY);
 
-    const open = () => {
-      // after a sent message, start over with an empty form; an unsent draft stays
-      if (sentId) {
-        sentId = '';
-        msgForm.reset(); contactForm.reset();
-        contact.removeAttribute('aria-invalid');
-        send.disabled = true;
-      }
+    type Item = { who: 'me' | 'dev'; text: string; at: string };
+    const fmt = new Intl.DateTimeFormat(dlg.dataset.lang === 'ru' ? 'ru' : 'en', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+    const render = (items: Item[]) => {
+      thread.replaceChildren(...items.map((m) => {
+        const li = document.createElement('li');
+        li.className = `devmsg__msg devmsg__msg--${m.who}`;
+        const who = document.createElement('span');
+        who.className = 'devmsg__who';
+        who.textContent = `${m.who === 'me' ? msg.you : msg.dev} · ${fmt.format(new Date(m.at))}`;
+        const body = document.createElement('p');
+        body.textContent = m.text;
+        li.append(who, body);
+        return li;
+      }));
+      thread.hidden = !items.length;
+      thread.scrollTop = thread.scrollHeight;
+    };
+
+    const load = async (): Promise<Item[]> => {
+      const tk = token();
+      if (!enabled || !tk) return [];
+      try {
+        const { data, error } = await (await sb()).rpc('feedback_thread', { p_token: tk });
+        if (error) throw error;
+        return (data ?? []) as Item[];
+      } catch { return []; }
+    };
+    const lastReply = (items: Item[]) => items.filter((m) => m.who === 'dev').map((m) => m.at).sort().pop() ?? '';
+
+    const markSeen = (items: Item[]) => {
+      const t = lastReply(items);
+      if (t) store.set(SEEN_KEY, t);
+      fab.classList.remove('has-reply');
+      fab.title = fab.getAttribute('aria-label') ?? '';
+    };
+    // a returning sender: look for an unread reply once the page is idle
+    if (enabled && token()) {
+      const check = async () => {
+        const items = await load();
+        const t = lastReply(items);
+        if (t && t > (store.get(SEEN_KEY) ?? '')) {
+          fab.classList.add('has-reply');
+          fab.title = msg.newReply;
+        }
+      };
+      setTimeout(check, 2500);
+    }
+
+    const open = async () => {
       dlg.showModal();
       requestAnimationFrame(() => dlg.classList.add('is-in'));
-      show('message');
+      text.focus();
       track('devmsg_open');
+      const items = await load();
+      render(items);
+      markSeen(items);
     };
     const close = () => {
       dlg.classList.remove('is-in');
@@ -128,7 +154,10 @@ const msg = {
     });
     dlg.addEventListener('close', () => { dlg.classList.remove('is-in'); fab.focus(); });
 
-    text.addEventListener('input', () => { send.disabled = !text.value.trim(); });
+    text.addEventListener('input', () => {
+      send.disabled = !text.value.trim();
+      if (statusEl.classList.contains('is-ok')) { statusEl.textContent = ''; statusEl.classList.remove('is-ok'); }
+    });
     // Ctrl/Cmd+Enter sends
     text.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); msgForm.requestSubmit(); }
@@ -139,7 +168,7 @@ const msg = {
       const message = text.value.trim();
       if (!message) return;
       const d = new FormData(msgForm);
-      if (String(d.get('website') ?? '')) { show('done'); return; } // bot
+      if (String(d.get('website') ?? '')) { text.value = ''; return; } // bot
 
       if (!enabled) {
         const body = `${message}\n\n— ${location.href}`;
@@ -151,57 +180,33 @@ const msg = {
 
       send.disabled = true;
       send.textContent = msg.sending;
-      status(msgForm, '');
+      statusEl.textContent = '';
       try {
         const client = await sb();
-        if (maybeSignedIn()) await getSession();
-        const id = crypto.randomUUID();
+        let tk = token();
+        if (!tk) { tk = crypto.randomUUID(); store.set(TOKEN_KEY, tk); }
         const { error } = await client.from('feedback').insert({
-          id,
+          id: crypto.randomUUID(),
+          token: tk,
           message: message.slice(0, 4000),
           page: (location.pathname + location.search).slice(0, 500),
           lang: dlg.dataset.lang,
         });
         if (error) throw error;
-        sentId = id;
         track('devmsg_send', { channel: 'atlas' });
-        show('contact');
+        text.value = '';
+        const items = await load();
+        render(items);
+        markSeen(items);
+        statusEl.textContent = msg.sent;
+        statusEl.classList.add('is-ok');
       } catch (err) {
-        status(msgForm, /too many/.test((err as Error).message ?? '') ? msg.tooMany : msg.failed);
+        statusEl.classList.remove('is-ok');
+        statusEl.textContent = /too many/.test((err as Error).message ?? '') ? msg.tooMany : msg.failed;
         send.disabled = false;
       } finally {
         send.textContent = msg.send;
-      }
-    });
-
-    const looksLikeContact = (v: string) =>
-      /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) || /^\+?[\d\s()-]{7,20}$/.test(v) && v.replace(/\D/g, '').length >= 7;
-
-    contact.addEventListener('input', () => { contact.removeAttribute('aria-invalid'); status(contactForm, ''); });
-
-    contactForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const v = contact.value.trim();
-      if (!v) { close(); return; }
-      if (!looksLikeContact(v)) {
-        contact.setAttribute('aria-invalid', 'true');
-        status(contactForm, msg.invalid);
-        contact.focus();
-        return;
-      }
-      const btn = contactForm.querySelector<HTMLButtonElement>('[type=submit]')!;
-      btn.disabled = true;
-      try {
-        const client = await sb();
-        const { error } = await client.rpc('feedback_add_contact', { p_id: sentId, p_contact: v });
-        if (error) throw error;
-        dlg.querySelector<HTMLElement>('[data-devmsg-done]')!.textContent = msg.done.replace('{contact}', v);
-        track('devmsg_contact');
-        show('done');
-      } catch {
-        status(contactForm, msg.failed);
-      } finally {
-        btn.disabled = false;
+        send.disabled = !text.value.trim();
       }
     });
   }
@@ -299,10 +304,16 @@ const msg = {
     line-height: var(--lh-body);
   }
   .devmsg__text { display: block; width: 100%; margin-top: var(--s-4); }
-  .devmsg__label { display: block; margin-top: var(--s-4); margin-bottom: var(--s-2); }
-  .devmsg .input { width: 100%; }
   .devmsg__status:empty { display: none; }
   .devmsg__status { margin-top: var(--s-2); font-size: var(--fs-13); color: var(--c-signal); }
   .devmsg__submit { width: 100%; justify-content: center; margin-top: var(--s-4); }
-  .devmsg__row { display: flex; justify-content: flex-end; gap: var(--s-2); margin-top: var(--s-4); }
+  .devmsg__status.is-ok { color: var(--c-text-2); }
+  .devmsg__thread { list-style: none; margin: var(--s-4) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-2); max-height: 15rem; overflow: auto; }
+  .devmsg__thread[hidden] { display: none; }
+  :global(.devmsg__msg) { max-width: 88%; padding: var(--s-2) var(--s-3); border-radius: var(--r-panel); background: var(--c-fill); border: 1px solid var(--c-line); font-size: var(--fs-14); line-height: var(--lh-body); }
+  :global(.devmsg__msg p) { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  :global(.devmsg__msg--me) { align-self: flex-end; }
+  :global(.devmsg__msg--dev) { align-self: flex-start; background: var(--c-accent-tint); }
+  :global(.devmsg__who) { display: block; margin-bottom: 2px; color: var(--c-text-3); font-size: var(--fs-13); }
+  .devmsg-fab.has-reply::after { content: ''; position: absolute; top: 0.2rem; right: 0.2rem; width: 0.8rem; height: 0.8rem; border-radius: var(--r-pill); background: var(--c-accent); border: 2px solid var(--c-chrome); }
 </style>
