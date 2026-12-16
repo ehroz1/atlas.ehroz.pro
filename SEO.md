@@ -74,7 +74,7 @@
 
 - ✅ `npm run check:seo` (в CI и при сборке на Vercel — проверяет все 751 HTML-страниц, split-sitemaps, `410.html`, JSON-LD `@graph`, `Clean-param`).
 - ✅ `npm run check:a11y` (axe, WCAG 2 A/AA, светлая и тёмная схемы, 1280 и 375 px).
-- ✅ `uptime.yml` — каждый час; `seo-monitor.yml` — раз в неделю; `indexnow.yml` — после деплоя; `catalog-sync.yml` — ежедневное обновление `popular.json` и скриншотов в `main` (для автоматического редеплоя на Vercel).
+- ✅ `uptime.yml` — каждый час; `seo-monitor.yml` — раз в неделю; `indexnow.yml` — после деплоя на Vercel (по статусу коммита `Vercel` в `main`) и раз в сутки страховочно; `catalog-sync.yml` — ежедневное обновление `popular.json` и скриншотов в `main` (для автоматического редеплоя на Vercel).
 - 👤 Включить уведомления Vercel о неудачных деплоях (после переезда).
 - 👤 Не держать Attack Challenge Mode включённым постоянно.
 

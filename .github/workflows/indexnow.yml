@@ -1,10 +1,15 @@
 # After a production deploy, tell Yandex and Bing (IndexNow) which pages
 # changed: sitemap entries whose lastmod is within the last few days.
-# Fires after the GitHub Pages deploy, or after a Vercel production
-# deployment (Vercel reports deployment_status to GitHub).
+# The site is on Vercel, which reports to GitHub as a commit status
+# (context "Vercel"), not as a deployment: the run starts when that status
+# turns "success" on main. A daily run catches anything a missed event left
+# out. The older triggers (Pages deploy, deployment_status) stay as fallbacks.
 name: IndexNow
 
 on:
+  status:
+  schedule:
+    - cron: '37 5 * * *'
   workflow_run:
     workflows: [Deploy to GitHub Pages]
     types: [completed]
@@ -18,9 +23,17 @@ on:
 permissions:
   contents: read
 
+# Vercel builds two projects per push, so a commit can get two "success"
+# statuses: queue the runs instead of pinging twice at once.
+concurrency:
+  group: indexnow
+  cancel-in-progress: false
+
 jobs:
   ping:
     if: >-
+      (github.event_name == 'status' && github.event.state == 'success' && github.event.context == 'Vercel' && contains(github.event.branches.*.name, 'main')) ||
+      github.event_name == 'schedule' ||
       (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') ||
       (github.event_name == 'deployment_status' && github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production') ||
       github.event_name == 'workflow_dispatch'
