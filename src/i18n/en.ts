@@ -282,6 +282,7 @@ export const en = {
   'submit.photosHintDirect': 'Up to 4 images, 5 MB each.',
   'submit.signIn': 'Sign in to suggest a site',
   'submit.signInLead': 'We take submissions from signed-in visitors only: less spam, and we can get back to you. It takes a moment with Google or email.',
+  'submit.as': 'Sending as',
   'submit.subject': '{brand} submission',
 
   'footer.note': 'Curated by hand.',

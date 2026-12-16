@@ -16,6 +16,7 @@ const [categories, entry] = await Promise.all([getCategories(), getPage('submit'
 const email = (import.meta.env.PUBLIC_SUBMIT_EMAIL as string | undefined) ?? SITE.submitEmail;
 const [leadBefore, leadAfter] = t('submit.lead', { criteria: '\u0000' }).split('\u0000');
 const phone = SITE.submitPhone;
+const googleIcon = '<svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.2-2 3.5-5.1 3.5-8.7Z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24Z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6h-4a12 12 0 0 0 0 10.8l4-3.1Z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.4.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9Z"/></svg>';
 const msg = { sent: t('submit.sent'), failed: t('submit.failed'), tooMany: t('submit.tooMany'), sending: t('submit.sending'), thanks: t('submit.thanks'), opened: t('submit.opened'), openedPhotos: t('submit.openedPhotos'), subject: t('submit.subject'), openedChat: t('submit.openedChat'), openedPhotosChat: t('submit.openedPhotosChat'), copiedChat: t('submit.copiedChat') };
 ---
 <Base lang={lang} entry={entry} crumbs={[{ name: t('nav.submit'), path: '/submit' }]} crumbsContainer="container container--narrow">
@@ -29,10 +30,18 @@ const msg = { sent: t('submit.sent'), failed: t('submit.failed'), tooMany: t('su
       </div>
 
       {BACKEND.enabled && (
-        <div class="stack mt-12" style="--gap: var(--s-3)" data-submit-login hidden>
-          <p class="t-secondary">{t('submit.signInLead')}</p>
-          <div><a class="btn btn--solid btn--lg" href={u('/account', lang) + '?next=submit/'}>{t('submit.signIn')}</a></div>
-        </div>
+        <section class="submit-gate mt-12" aria-labelledby="submit-gate-h" data-submit-login hidden>
+          <h2 class="submit-gate__title" id="submit-gate-h">{t('submit.signIn')}</h2>
+          <p class="submit-gate__text">{t('submit.signInLead')}</p>
+          <div class="submit-gate__actions">
+            <button class="btn btn--solid btn--lg submit-gate__google" type="button" data-submit-google>
+              <Fragment set:html={googleIcon} />
+              {t('account.google')}
+            </button>
+            <a class="link t-small" href={u('/account', lang) + '?next=submit/'}>{t('signinPrompt.email')}</a>
+          </div>
+          <p class="t-meta" role="status" data-submit-login-status data-error={t('account.error')}></p>
+        </section>
       )}
 
       {/* with the backend on, only signed-in visitors get the form (shown by the script below) */}
@@ -89,6 +98,7 @@ const msg = { sent: t('submit.sent'), failed: t('submit.failed'), tooMany: t('su
               <button class="btn btn--solid btn--lg" type="submit" data-channel="atlas">{t('submit.send')}</button>
               <span class="t-meta" data-submit-status aria-live="polite"></span>
             </div>
+            <p class="t-meta" data-submit-as data-label={t('submit.as')} hidden></p>
             <p class="t-meta">
               {t('submit.orChat')}{' '}
               <button class="link" type="submit" data-channel="telegram">Telegram</button>{' · '}
@@ -122,9 +132,23 @@ const msg = { sent: t('submit.sent'), failed: t('submit.failed'), tooMany: t('su
     if (session) {
       form.hidden = false;
       const email = form.querySelector<HTMLInputElement>('#email');
-      if (email && !email.value && session.user.email) email.value = session.user.email;
+      // defaultValue, not value: form.reset() after sending keeps it
+      if (email && !email.value && session.user.email) email.defaultValue = session.user.email;
+      const as = form.querySelector<HTMLElement>('[data-submit-as]');
+      if (as && session.user.email) { as.textContent = `${as.dataset.label} ${session.user.email}`; as.hidden = false; }
     } else {
-      document.querySelector<HTMLElement>('[data-submit-login]')?.removeAttribute('hidden');
+      const gate = document.querySelector<HTMLElement>('[data-submit-login]');
+      if (!gate) return;
+      gate.hidden = false;
+      const st = gate.querySelector<HTMLElement>('[data-submit-login-status]')!;
+      // Google: straight back to this page, the form opens signed in
+      gate.querySelector('[data-submit-google]')?.addEventListener('click', async () => {
+        (window as any).atlasTrack?.('sign_in', { method: 'google', from: 'submit' });
+        try {
+          const { error } = await (await sb()).auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.href.split('#')[0] } });
+          if (error) throw error;
+        } catch { st.textContent = st.dataset.error ?? ''; }
+      });
     }
   })();
   let channel = form?.hasAttribute('data-backend') ? 'atlas' : 'mail';
@@ -243,3 +267,19 @@ const msg = { sent: t('submit.sent'), failed: t('submit.failed'), tooMany: t('su
     }
   });
 </script>
+
+<style>
+  .submit-gate {
+    padding: var(--s-8) var(--s-6);
+    background: var(--c-panel);
+    border: var(--border);
+    border-radius: var(--r-panel);
+    text-align: center;
+  }
+  .submit-gate__title { font-size: var(--fs-17); font-weight: var(--fw-medium); line-height: var(--lh-snug); }
+  .submit-gate__text { max-width: 30rem; margin: var(--s-2) auto 0; color: var(--c-text-2); font-size: var(--fs-14); line-height: var(--lh-body); text-wrap: pretty; }
+  .submit-gate__actions { display: flex; flex-direction: column; align-items: center; gap: var(--s-4); margin-top: var(--s-6); }
+  .submit-gate__google { gap: var(--s-2); }
+  .submit-gate [role=status]:empty { display: none; }
+  .submit-gate [role=status] { margin-top: var(--s-3); }
+</style>
