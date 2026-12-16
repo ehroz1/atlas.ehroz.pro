@@ -61,6 +61,11 @@ export const ru: Record<UIKey, string> = {
   'search.filters.many': '{count} фильтров',
   'search.filters.other': '{count} фильтра',
   'menu.shortcut': 'открывает поиск',
+  'menu.g.browse': 'Обзор',
+  'menu.g.you': 'Вы',
+  'menu.g.contribute': 'Участие',
+  'menu.g.about': 'О сервисе',
+  'menu.g.settings': 'Настройки',
 
   'filter.all': 'Все',
   'filter.label': 'Категории',

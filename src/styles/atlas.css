@@ -788,6 +788,10 @@ button.menu__item[hidden] { display: none; }
 .menu__item--saved[aria-pressed="true"] { background: var(--c-chrome-active); }
 .menu__item--saved[aria-pressed="true"] svg { fill: currentColor; }
 .menu__count { margin-left: auto; font-size: var(--fs-14); color: var(--c-chrome-muted); font-variant-numeric: tabular-nums; }
+/* groups: a hairline between neighbours; a group with nothing visible
+   (e.g. "Saved" before JS runs, no account) disappears with its divider */
+.menu__group + .menu__group { margin-top: var(--s-2); padding-top: var(--s-2); border-top: 1px solid var(--c-chrome-active); }
+.menu__group:not(:has(> :not([hidden]))) { display: none; }
 .menu__sep { margin: var(--s-2) var(--s-3); border: 0; border-top: 1px solid var(--c-chrome-active); }
 .menu__note { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-2) var(--s-3) var(--s-1); font-size: var(--fs-14); color: var(--c-chrome-muted); }
 

@@ -62,6 +62,11 @@ export const en = {
   'search.filters.many': '{count} filters',
   'search.filters.other': '{count} filters',
   'menu.shortcut': 'opens search',
+  'menu.g.browse': 'Browse',
+  'menu.g.you': 'You',
+  'menu.g.contribute': 'Contribute',
+  'menu.g.about': 'About',
+  'menu.g.settings': 'Settings',
 
   'filter.all': 'All',
   'filter.label': 'Categories',
