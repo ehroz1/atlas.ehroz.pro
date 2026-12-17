@@ -92,7 +92,9 @@ for (const file of files) {
   const url = pageUrlOf(file);
   const meta = (sel) => doc.querySelector(sel)?.getAttribute('content') ?? null;
   const robots = meta('meta[name="robots"]') ?? '';
-  const isErrorPage = /\/(404|410)(\.html)?$/.test(url);
+  const isErrorPage = /\/(404|410)(\.html|\/)?$/.test(url);
+  // non-production builds mark the pages that stay noindex in production too (account, collection, …)
+  const prodNoindex = !!doc.querySelector('meta[name="atlas-prod-robots"][content*="noindex"]');
   pages.set(url, {
     file,
     url,
@@ -100,7 +102,7 @@ for (const file of files) {
     html,
     is404: isErrorPage,
     // on a non-production build every page is noindex on purpose; check the rest as if indexable
-    noindex: isErrorPage || (!NONPROD && /noindex/.test(robots)),
+    noindex: isErrorPage || (NONPROD ? prodNoindex : /noindex/.test(robots)),
     robotsMeta: robots,
     canonicalRaw: doc.querySelector('link[rel="canonical"]')?.getAttribute('href') ?? null,
     title: doc.querySelector('title')?.text.trim() ?? '',
@@ -128,6 +130,7 @@ for (const p of pages.values()) {
   const { doc, url } = p;
 
   if (NONPROD && !/noindex/.test(p.robotsMeta)) err(url, 'non-production build but the page is indexable');
+  if (!NONPROD && p.doc.querySelector('meta[name="atlas-prod-robots"]')) err(url, 'production build carries the atlas-prod-robots preview marker');
   if (p.is404) {
     if (!/noindex/.test(p.robotsMeta)) err(url, 'error page (404/410) must be noindex');
     if (p.canonical) err(url, 'error page (404/410) must not have a canonical');
