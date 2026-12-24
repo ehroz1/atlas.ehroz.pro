@@ -9,7 +9,7 @@
   { "about": "Free stock photos", "ids": ["unsplash", "freepik", "picta"] },
   { "about": "Stock video and music", "ids": ["mixkit", "artlist", "mobygratis"] },
   { "about": "Illustrations", "ids": ["icons8", "freepik"] },
-  { "about": "Icons", "ids": ["icons8", "xuix-pack", "phosphor-icons", "noun-project"] },
+  { "about": "Icons", "ids": ["icons8", "xuix-pack", "phosphor-icons", "noun-project", "icons-d2"] },
   { "about": "Textures and brushes", "ids": ["texturelabs", "brusheezy"] },
   { "about": "Public-domain and museum images", "ids": ["smithsonian-open-access", "met-open-access", "pd-image-archive", "public-work"] },
   { "about": "Free fonts", "ids": ["google-fonts", "fontshare", "uncut-wtf", "font-squirrel"] },
