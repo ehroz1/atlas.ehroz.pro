@@ -2642,5 +2642,25 @@
       "en": "Open-source (MIT) set of about 20 components: buttons, tabs, cards, sliders, dialogs, toasts and more, drawn in WebGL2 with real refraction. One command with the shadcn CLI copies plain TypeScript files into your project. Keyboard, focus and ARIA come from UI SDK, and without WebGL2 or with reduced motion every component falls back to a CSS look. Currently React only, in beta.",
       "ru": "Открытый (MIT) набор примерно из 20 компонентов: кнопки, вкладки, карточки, слайдеры, диалоги, уведомления и другие. Они рисуются в WebGL2 с настоящим преломлением. Одна команда shadcn CLI копирует в проект обычные TypeScript-файлы. Клавиатура, фокус и ARIA идут через UI SDK, а без WebGL2 или при отключённой анимации компоненты показываются в CSS-варианте. Пока только для React, в бете."
     }
+  },
+  {
+    "id": "icons-d2",
+    "name": "icons-d2",
+    "url": "https://icons.d2studio.dev",
+    "category": "icons-illustrations",
+    "pricing": "free",
+    "openSource": true,
+    "platforms": ["Web", "React", "Vue", "Svelte", "Angular", "Flutter", "SwiftUI", "Android"],
+    "tags": ["icons", "svg", "open source", "mcp"],
+    "added": "2026-12-24",
+    "updated": "2026-12-24",
+    "summary": {
+      "en": "14,000+ open-source icons, with an MCP server.",
+      "ru": "Более 14 000 открытых иконок и MCP-сервер."
+    },
+    "description": {
+      "en": "14,263 open icons from Solar, Pixelarticons, Sticker and Vadivam: copy them as code, SVG or PNG, or install packages for React, Vue, Flutter, SwiftUI and more. An MCP server lets coding agents find icons and write the code. Free; Solar requires credit (CC BY 4.0), the other sets are MIT.",
+      "ru": "14 263 открытые иконки из наборов Solar, Pixelarticons, Sticker и Vadivam: копируйте кодом, SVG или PNG либо ставьте пакеты для React, Vue, Flutter, SwiftUI и других платформ. Через MCP-сервер ИИ-агенты сами находят иконки и пишут код. Бесплатно; для Solar нужно указать автора (CC BY 4.0), остальные наборы под MIT."
+    }
   }
 ]
