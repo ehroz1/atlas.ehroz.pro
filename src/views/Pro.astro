@@ -16,8 +16,8 @@ const { lang } = Astro.props;
 const t = useTranslations(lang);
 const entry = await getPage('pro');
 const onSale = BACKEND.enabled && !!(BACKEND.checkoutMonthly || BACKEND.checkoutYearly);
-const free = [1, 2, 3, 4, 5].map((i) => t(`pro.free.li${i}` as any));
-const pro = [1, 2, 3, 4, 5].map((i) => t(`pro.pro.li${i}` as any));
+const free = [1, 2, 3].map((i) => t(`pro.free.li${i}` as any));
+const pro = [1, 2, 3].map((i) => t(`pro.pro.li${i}` as any));
 const check = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg>';
 ---
 <Base lang={lang} entry={entry} crumbs={[{ name: t('nav.pro'), path: '/pro' }]}>

@@ -90,8 +90,8 @@ export function privacy(lang: Lang): Section[] {
             {
               h: 'Аккаунт',
               p: [
-                'Войти можно через Google или по ссылке из письма, без пароля. Аккаунты, подборки и комментарии хранятся в Supabase (база данных в облаке); письма для входа и рассылки уходят через почтовый сервис, подключённый к Supabase.',
-                'В аккаунте хранятся: почта, язык, настройки рекомендаций, подписка на рассылку, тариф (бесплатный или Pro), ваши подборки и имя, которое вы показываете под комментариями. При входе через Google он передаёт почту, имя и фото профиля; сайт использует только почту.',
+                'Войти можно через Google или по ссылке из письма, без пароля. Аккаунты и комментарии хранятся в Supabase (база данных в облаке); письма для входа и рассылки уходят через почтовый сервис, подключённый к Supabase.',
+                'В аккаунте хранятся: почта, язык, настройки рекомендаций, подписка на рассылку, тариф (бесплатный или Pro) и имя, которое вы показываете под комментариями. При входе через Google он передаёт почту, имя и фото профиля; сайт использует только почту.',
               ],
             },
             {
@@ -141,7 +141,7 @@ export function privacy(lang: Lang): Section[] {
       },
       {
         h: 'Ваши права',
-        p: [`Вы можете спросить, какие данные о вас у нас есть, исправить их или попросить удалить${has.backend ? ' — вместе с аккаунтом, подборками и комментариями' : ''}. Пишите на ${AUTHOR.email} или в Telegram ${AUTHOR.telegram.handle}.`],
+        p: [`Вы можете спросить, какие данные о вас у нас есть, исправить их или попросить удалить${has.backend ? ' — вместе с аккаунтом и комментариями' : ''}. Пишите на ${AUTHOR.email} или в Telegram ${AUTHOR.telegram.handle}.`],
       },
     ];
   }
@@ -151,7 +151,7 @@ export function privacy(lang: Lang): Section[] {
       p: [
         `${SITE.name} (${SITE.host}) is run by one person, ${AUTHOR.name}, in ${AUTHOR.city.en}. For anything about your data, write to ${AUTHOR.email}.`,
         has.backend
-          ? 'You can use the index without signing up. An account is only needed for cloud collections, comments, the newsletter and Pro.'
+          ? 'You can use the index without signing up. An account is only needed for comments, the newsletter and Pro.'
           : 'There are no sign-ups, accounts or comments here. We never ask for your name, email or phone to use the index.',
       ],
     },
@@ -164,8 +164,8 @@ export function privacy(lang: Lang): Section[] {
           {
             h: 'Your account',
             p: [
-              'You sign in with Google or with a link sent to your email, no password. Accounts, collections and comments are stored in Supabase (a cloud database); sign-in and newsletter emails go through the mail service connected to Supabase.',
-              'An account holds: your email, language, recommendation settings, newsletter choice, plan (free or Pro), your collections and the name you show under comments. With Google sign-in, Google passes your email, name and profile photo; the site uses only the email.',
+              'You sign in with Google or with a link sent to your email, no password. Accounts and comments are stored in Supabase (a cloud database); sign-in and newsletter emails go through the mail service connected to Supabase.',
+              'An account holds: your email, language, recommendation settings, newsletter choice, plan (free or Pro) and the name you show under comments. With Google sign-in, Google passes your email, name and profile photo; the site uses only the email.',
             ],
           },
           {
@@ -215,7 +215,7 @@ export function privacy(lang: Lang): Section[] {
     },
     {
       h: 'Your rights',
-      p: [`You can ask what data we have about you, correct it or ask us to delete it${has.backend ? ', together with your account, collections and comments' : ''}. Write to ${AUTHOR.email} or on Telegram ${AUTHOR.telegram.handle}.`],
+      p: [`You can ask what data we have about you, correct it or ask us to delete it${has.backend ? ', together with your account and comments' : ''}. Write to ${AUTHOR.email} or on Telegram ${AUTHOR.telegram.handle}.`],
     },
   ];
 }
@@ -432,21 +432,21 @@ export function supportFaq(lang: Lang): Faq[] {
   if (lang === 'ru') {
     return [
       { q: 'Как найти сайт?', a: 'Нажмите на поиск в верхней панели или клавишу /. Пишите задачу своими словами («убрать фон», «шрифт с кириллицей») или выберите категорию, цену и платформу в фильтрах.' },
-      { q: 'Как сохранить сайт?', a: `Нажмите на закладку на карточке. Сохранённые сайты встают в начало сетки, а кнопка с закладкой в панели показывает только их. Они хранятся в этом браузере.${has.backend ? ' Чтобы видеть их на других устройствах, войдите и соберите подборку.' : ''}` },
+      { q: 'Как сохранить сайт?', a: `Нажмите на закладку на карточке. Сохранённые сайты встают в начало сетки, а кнопка с закладкой в панели показывает только их. Они хранятся в этом браузере.` },
       { q: 'Что значит «Смотрели»?', a: 'Вы уже открывали страницу этого сайта в этом браузере. Отметку видите только вы.' },
       { q: 'Как предложить сайт?', a: 'Через форму «Предложить сайт»: ссылка, название и пара слов о том, чем он хорош. Каждым сайтом сначала пользуемся сами, поэтому добавление занимает время.' },
       { q: 'Ссылка не открывается или описание устарело', a: `Напишите на ${AUTHOR.email} или в Telegram ${AUTHOR.telegram.handle}: какой сайт и что не так. Поправим.` },
       { q: 'Я владелец сайта и хочу его убрать', a: `Напишите на ${AUTHOR.email}, какой это сайт, — уберём.` },
-      { q: 'Это платно?', a: has.pro ? `Каталог бесплатный и без регистрации, места в списке не продаются. ${SITE.name} Pro — добровольная подписка: безлимитные и личные подборки и поддержка проекта.` : 'Нет. Регистрации нет, всё бесплатно, места в списке не продаются.' },
+      { q: 'Это платно?', a: has.pro ? `Каталог бесплатный и без регистрации, места в списке не продаются. ${SITE.name} Pro — добровольная подписка для поддержки проекта.` : 'Нет. Регистрации нет, всё бесплатно, места в списке не продаются.' },
     ];
   }
   return [
     { q: 'How do I find a site?', a: 'Click the search in the top bar or press /. Describe the job in your own words (“remove background”, “Cyrillic font”) or pick a category, price and platform in the filters.' },
-    { q: 'How do I save a site?', a: `Tap the bookmark on its card. Saved sites move to the front of the grid, and the bookmark button in the bar shows only them. They live in this browser.${has.backend ? ' To have them on other devices, sign in and make a collection.' : ''}` },
+    { q: 'How do I save a site?', a: `Tap the bookmark on its card. Saved sites move to the front of the grid, and the bookmark button in the bar shows only them. They live in this browser.` },
     { q: 'What does “Viewed” mean?', a: 'You have opened that site’s page in this browser before. Only you see the mark.' },
     { q: 'How do I suggest a site?', a: 'Use the “Submit a site” form: the link, the name and a few words on why it’s good. We use every site for a while first, so adding one takes time.' },
     { q: 'A link is broken or a description is out of date', a: `Write to ${AUTHOR.email} or on Telegram ${AUTHOR.telegram.handle}: which site and what’s wrong. We’ll fix it.` },
     { q: 'I own a listed site and want it removed', a: `Write to ${AUTHOR.email} and say which site, and we’ll remove it.` },
-    { q: 'Does it cost anything?', a: has.pro ? `The index is free with no sign-up, and places on the list aren’t for sale. ${SITE.name} Pro is an optional subscription: unlimited and private collections, and support for the project.` : 'No. There’s no sign-up, everything is free, and places on the list aren’t for sale.' },
+    { q: 'Does it cost anything?', a: has.pro ? `The index is free with no sign-up, and places on the list aren’t for sale. ${SITE.name} Pro is an optional subscription that supports the project.` : 'No. There’s no sign-up, everything is free, and places on the list aren’t for sale.' },
   ];
 }

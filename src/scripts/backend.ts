@@ -1,7 +1,7 @@
 /**
  * Client side of the optional backend (Supabase, free plan).
  *
- * Everything that needs an account — sign-in, cloud collections, the
+ * Everything that needs an account — sign-in, the
  * newsletter flag, Pro, the member counter — goes through here. When
  * PUBLIC_SUPABASE_URL / PUBLIC_SUPABASE_ANON_KEY are not set at build time
  * `enabled` is false, nothing is loaded and those features stay hidden;

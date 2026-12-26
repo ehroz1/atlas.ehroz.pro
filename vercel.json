@@ -5,6 +5,9 @@
   "outputDirectory": "dist",
   "trailingSlash": true,
   "redirects": [
+    { "source": "/collection/", "destination": "/", "permanent": true },
+    { "source": "/ru/collection/", "destination": "/ru/", "permanent": true },
+    { "source": "/en/collection/", "destination": "/", "permanent": true },
     { "source": "/popular/", "destination": "/", "permanent": true },
     { "source": "/ru/popular/", "destination": "/ru/", "permanent": true },
     { "source": "/en/popular/", "destination": "/", "permanent": true },
@@ -157,11 +160,11 @@
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
     },
     {
-      "source": "/(admin|account|collection)/(.*)",
+      "source": "/(admin|account)/(.*)",
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
     },
     {
-      "source": "/(ru|en)/(admin|account|collection)/(.*)",
+      "source": "/(ru|en)/(admin|account)/(.*)",
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
     },
     {

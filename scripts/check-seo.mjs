@@ -93,7 +93,7 @@ for (const file of files) {
   const meta = (sel) => doc.querySelector(sel)?.getAttribute('content') ?? null;
   const robots = meta('meta[name="robots"]') ?? '';
   const isErrorPage = /\/(404|410)(\.html|\/)?$/.test(url);
-  // non-production builds mark the pages that stay noindex in production too (account, collection, …)
+  // non-production builds mark the pages that stay noindex in production too (account, …)
   const prodNoindex = !!doc.querySelector('meta[name="atlas-prod-robots"][content*="noindex"]');
   pages.set(url, {
     file,

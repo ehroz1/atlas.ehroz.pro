@@ -31,12 +31,10 @@ export const PRO = {
   checkoutYearly: '',
   /** where buyers manage or cancel their membership */
   billingPortal: 'https://app.gumroad.com/library',
-  /** free accounts keep this many collections in the cloud (also in supabase/schema.sql) */
-  freeCollections: 3,
 } as const;
 
 /**
- * Supabase project (accounts, collections, newsletter, member counter).
+ * Supabase project (accounts, newsletter, member counter).
  * Both values are public by design (access is limited by RLS in
  * supabase/schema.sql); PUBLIC_SUPABASE_URL / _ANON_KEY override them.
  * Set both to '' to switch the backend off.

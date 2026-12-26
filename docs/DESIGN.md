@@ -148,7 +148,7 @@ put them together.
 | FAQ | `.faq`, `.faq__item` (`<details>`), `.faq__q`, `.faq__a` | Help page; hairline between rows, `+`/`−` on the right, first one open |
 | Key table | `.keys` | legal pages: storage key (mono) → what and how long; hairline rows |
 | Footer | `.site-footer--cols`, `.foot-top`, `.foot-brand`, `.foot-cols`, `.foot-col`, `.foot-bottom`; home adds `.site-footer--scenic`, `.foot-scene`, `.foot-scene__img` | every page: brand + three link columns + legal row; home only (`<Base scenicFooter>`): `src/assets/footer/mountains.webp` (transparent sky) full width at the very bottom |
-| Account | `.acc` (`data-state` out / welcome / in), `.acc-gate`, `.acc-panel`, `.acc-or`, `.acc-fan`, `.acc-perks`, `.acc-welcome`, `.acc-head`, `.acc-avatar`, `.acc-stats`, `.acc-nav`, `.acc-section`, `.coll-grid`, `.coll-card`, `.acc-rows`, `.acc-row`, `.acc-toggle`, `.switch`, `.acc-plan` | one page, three moments: sign in / sign up panel (Google, emailed link, then "check your inbox" with a 60 s resend), a two-step welcome right after the account is created (name + newsletter, then categories), and the profile (initial avatar, plan as `.card__partner`, real counts, collections with 3-screenshot covers, settings rows, plan). In `astro dev`, `?preview=in|welcome|sent` shows a state without signing in |
+| Account | `.acc` (`data-state` out / welcome / in), `.acc-gate`, `.acc-panel`, `.acc-or`, `.acc-fan`, `.acc-perks`, `.acc-welcome`, `.acc-head`, `.acc-avatar`, `.acc-stats`, `.acc-nav`, `.acc-section`, `.acc-rows`, `.acc-row`, `.acc-toggle`, `.switch`, `.acc-plan` | one page, three moments: sign in / sign up panel (Google, emailed link, then "check your inbox" with a 60 s resend), a two-step welcome right after the account is created (name + newsletter, then categories), and the profile (initial avatar, plan as `.card__partner`, real counts, settings rows, plan). In `astro dev`, `?preview=in|welcome|sent` shows a state without signing in |
 
 Layout helpers: `.container`, `.stack` (`--gap`), `.cluster` (`--gap`),
 `.split`, `.section`, `.section--tight`, `.chips--center`, `.section-head--flush`.
@@ -157,7 +157,7 @@ Page spacing modifiers (instead of inline `padding`):
 
 | Class | Padding | Use |
 |---|---|---|
-| `.section--top` | section gap above, 0 below | body of API, Pro, Newsletter, Collection |
+| `.section--top` | section gap above, 0 below | body of API, Pro, Newsletter |
 | `.section--page` | `--s-8` above | form and text pages under breadcrumbs (Submit, Contact, Account) |
 | `.hero--page` | `--s-10` above | page hero on Categories / Category |
 | `.section--follow` | `--s-10` above | grid right under a page hero |

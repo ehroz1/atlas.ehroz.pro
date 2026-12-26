@@ -8,7 +8,7 @@ import { SUPABASE, PRO, GOOGLE } from '~/site.config';
 const env = import.meta.env;
 
 export const BACKEND = {
-  /** Supabase: accounts, cloud collections, newsletter list, member counter */
+  /** Supabase: accounts, newsletter list, member counter */
   enabled: !!((env.PUBLIC_SUPABASE_URL || SUPABASE.url) && (env.PUBLIC_SUPABASE_ANON_KEY || SUPABASE.anonKey)),
   /** Google One Tap client ID ('' = off) */
   googleClientId: (env.PUBLIC_GOOGLE_CLIENT_ID as string | undefined) || GOOGLE.clientId,

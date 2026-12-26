@@ -23,7 +23,7 @@ async function* htmlFiles(dir, root = dir) {
 export function policyHosts({ ga4, metrika, preview, supabase, google }) {
   const h = { script: [], img: [], connect: [], frame: [], style: [] };
   if (supabase) {
-    // accounts, collections, member counter: REST + Realtime websocket
+    // accounts, member counter: REST + Realtime websocket
     const host = new URL(supabase).host;
     h.connect.push(`https://${host}`, `wss://${host}`);
     // screenshots of the private shelf: signed links to a private storage bucket

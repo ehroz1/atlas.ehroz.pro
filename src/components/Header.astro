@@ -217,10 +217,6 @@ const section = path === '/wall' ? 'wall' : path === '/' || ['/tool/', '/categor
             )}
             </div>
           <div class="menu__group" role="group" aria-label={t('menu.g.contribute')}>
-              <a class="menu__item" href={u('/collection', lang)} aria-current={path === '/collection' ? 'page' : undefined}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M6 4.5h9l3 3v12H6z"/><path d="M9 11h6M9 14.5h6"/></svg>
-              {t('nav.collection')}
-            </a>
               <a class="menu__item" href={u('/newsletter', lang)} aria-current={path === '/newsletter' ? 'page' : undefined}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5h16v11H4z"/><path d="M4 10h16"/></svg>
               {t('nav.newsletter')}

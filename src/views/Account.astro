@@ -5,19 +5,18 @@
  *                 the first sign-in creates the account), then "check your inbox";
  *   2. welcome  — right after the account is created: name + newsletter,
  *                 then the categories to show first (two short steps, skippable);
- *   3. profile  — who you are, real counts, cloud collections with previews,
+ *   3. profile  — who you are, real counts,
  *                 profile settings, recommendations and the plan.
  * Rendered as static HTML; the script picks the state. Not indexed.
  * Recommendations work without an account (localStorage).
  * In `astro dev`, ?preview=in | welcome | sent shows a state without signing in.
  */
-import { getImage, Image } from 'astro:assets';
+import { Image } from 'astro:assets';
 import { u } from '~/lib/url';
 import Base from '~/layouts/Base.astro';
 import { getCategories, getTools } from '~/lib/data';
 import { shotFor } from '~/lib/shots';
 import { BACKEND } from '~/lib/backend';
-import { PRO } from '~/site.config';
 import { loc, useTranslations, type Lang } from '~/i18n';
 
 interface Props { lang: Lang }
@@ -25,18 +24,9 @@ const { lang } = Astro.props;
 const t = useTranslations(lang);
 const [categories, tools] = await Promise.all([getCategories(), getTools()]);
 
-// small previews for collection covers: id → [thumb, name]
-const thumbs: Record<string, [string, string]> = {};
-for (const tool of tools) {
-  const shot = shotFor(tool.id);
-  if (shot) thumbs[tool.id] = [(await getImage({ src: shot, width: 240, format: 'webp', quality: 70 })).src, tool.data.name];
-}
 // three screenshots fanned out next to the sign-in panel (featured first)
 const fan = tools.filter((x) => shotFor(x.id)).slice(0, 3);
 
-const plural = (key: 'account.sites') => ({
-  one: t(`${key}.one`), few: t(`${key}.few`), many: t(`${key}.many`), other: t(`${key}.other`),
-});
 const msg = {
   sent: t('account.sent'),
   error: t('account.error'),
@@ -45,19 +35,10 @@ const msg = {
   planFree: t('account.planFree'),
   planPro: t('account.planPro'),
   planProAlways: t('account.planProAlways'),
-  planFreeBody: t('account.planFreeBody', { n: PRO.freeCollections }),
+  planFreeBody: t('account.planFreeBody'),
   planProBody: t('account.planProBody'),
   since: t('account.since'),
   noName: t('account.noName'),
-  none: t('collections.none'),
-  del: t('collections.delete'),
-  delLabel: t('collections.deleteLabel'),
-  delConfirm: t('collections.deleteConfirm'),
-  delFailed: t('collections.deleteFailed'),
-  priv: t('collections.private'),
-  pub: t('collections.public'),
-  limit: t('account.collLimit'),
-  sites: plural('account.sites'),
   rateLimit: t('account.rateLimit'),
   linkExpired: t('account.linkExpired'),
   nameFailed: t('account.nameFailed'),
@@ -65,10 +46,8 @@ const msg = {
   resend: t('account.resend'),
   resendIn: t('account.resendIn'),
   step: t('account.welcome.step'),
-  freeMax: PRO.freeCollections,
 };
 const perks = [
-  { title: t('account.perk.collections'), body: t('account.perk.collectionsBody', { n: PRO.freeCollections }) },
   { title: t('account.perk.sync'), body: t('account.perk.syncBody') },
   { title: t('account.perk.comments'), body: t('account.perk.commentsBody') },
   { title: t('account.perk.newsletter'), body: t('account.perk.newsletterBody') },
@@ -79,7 +58,7 @@ const googleIcon = '<svg viewBox="0 0 24 24" aria-hidden="true" width="18" heigh
   crumbs={[{ name: t('account.h1'), path: '/account' }]} crumbsContainer="container">
   <div class="container">
     <div class="section section--page acc" data-account data-msg={JSON.stringify(msg)} data-lang={lang}
-      data-thumbs={JSON.stringify(thumbs)} data-state={BACKEND.enabled ? 'loading' : 'off'}>
+      data-state={BACKEND.enabled ? 'loading' : 'off'}>
 
       {!BACKEND.enabled && (
         <div class="stack" style="--gap: var(--s-3)">
@@ -229,42 +208,17 @@ const googleIcon = '<svg viewBox="0 0 24 24" aria-hidden="true" width="18" heigh
             </header>
 
             <dl class="acc-stats">
-              <div class="acc-stats__cell"><dt>{t('account.stat.collections')}</dt><dd class="t-mono" data-stat-coll>–</dd></div>
               <div class="acc-stats__cell"><dt>{t('account.stat.saved')}</dt><dd class="t-mono" data-stat-saved>–</dd></div>
               <div class="acc-stats__cell"><dt>{t('account.stat.seen')}</dt><dd class="t-mono" data-stat-seen>–</dd></div>
             </dl>
 
             <nav class="acc-nav" aria-label={t('account.navLabel')}>
-              <a class="chip" href="#mine">{t('collections.mine')}</a>
               <a class="chip" href="#settings">{t('account.profile.title')}</a>
               <a class="chip" href="#prefs">{t('prefs.title')}</a>
               <a class="chip" href="#plan">{t('account.plan')}</a>
             </nav>
 
             <p class="t-meta" data-account-status aria-live="polite"></p>
-
-            <section class="acc-section" aria-labelledby="mine">
-              <div class="section-head section-head--flush">
-                <h2 class="t-title" id="mine">{t('collections.mine')}</h2>
-                <span class="t-meta" data-coll-limit></span>
-              </div>
-              <ul class="coll-grid" data-collections></ul>
-              <template data-coll-new>
-                <li class="coll-card coll-card--new">
-                  <a class="coll-card__new" href={u('/collection', lang)}>
-                    <span class="coll-card__plus" aria-hidden="true">+</span>
-                    <span>{t('collections.new')}</span>
-                  </a>
-                </li>
-              </template>
-              <template data-coll-empty>
-                <li class="coll-empty">
-                  <p class="empty__title">{t('collections.emptyTitle')}</p>
-                  <p class="t-small t-secondary">{t('collections.emptyBody')}</p>
-                  <a class="btn" href={u('/collection', lang)}>{t('collections.new')}</a>
-                </li>
-              </template>
-            </section>
 
             <section class="acc-section" aria-labelledby="settings">
               <h2 class="t-title" id="settings">{t('account.profile.title')}</h2>
@@ -354,18 +308,11 @@ const googleIcon = '<svg viewBox="0 0 24 24" aria-hidden="true" width="18" heigh
 <script>
   import { enabled, sb, maybeSignedIn, getProfile, updateProfile, readPrefs, writePrefs, isPro, sitePath, type Prefs, type Profile } from '~/scripts/backend';
 
-  type Coll = { id: string; title: string; tool_ids: string[]; is_public: boolean };
-
   const root = document.querySelector<HTMLElement>('[data-account]')!;
   const msg = JSON.parse(root.dataset.msg!);
-  const thumbs: Record<string, [string, string]> = JSON.parse(root.dataset.thumbs || '{}');
   const lang = root.dataset.lang as 'en' | 'ru';
   const $ = <T extends Element = HTMLElement>(s: string) => root.querySelector<T>(s);
   const fill = (tpl: string, vars: Record<string, string | number>) => tpl.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ''));
-  const pluralOf = (n: number) => {
-    const c = new Intl.PluralRules(lang).select(n);
-    return `${n} ${msg.sites[c] ?? msg.sites.other}`;
-  };
   const countKey = (key: string) => {
     try { const v = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(v) ? v.length : 0; } catch { return 0; }
   };
@@ -378,11 +325,6 @@ const googleIcon = '<svg viewBox="0 0 24 24" aria-hidden="true" width="18" heigh
     plan: 'free', plan_until: null, created_at: new Date(Date.now() - (preview === 'welcome' ? 0 : 86400e3 * 120)).toISOString(),
     display_name: preview === 'welcome' ? null : 'Ehroz',
   } as unknown as Profile;
-  const ids = Object.keys(thumbs);
-  let fakeColls: Coll[] = [
-    { id: 'a', title: lang === 'ru' ? 'Шрифты для лендинга' : 'Landing page fonts', tool_ids: ids.slice(3, 9), is_public: true },
-    { id: 'b', title: lang === 'ru' ? 'Референсы' : 'References', tool_ids: ids.slice(12, 14), is_public: false },
-  ];
 
   /* ---- recommendations ---- */
   const form = $<HTMLFormElement>('[data-prefs]')!;
@@ -547,75 +489,6 @@ const googleIcon = '<svg viewBox="0 0 24 24" aria-hidden="true" width="18" heigh
     };
 
     /* -- profile -- */
-    const renderCollections = async (uid: string) => {
-      const list = $('[data-collections]')!;
-      const data: Coll[] | null = preview
-        ? fakeColls
-        : (await (await sb()).from('collections').select('id,title,tool_ids,is_public').eq('owner', uid).order('created_at', { ascending: false })).data;
-      const n = data?.length ?? 0;
-      $('[data-stat-coll]')!.textContent = String(n);
-      list.replaceChildren();
-      if (!n) {
-        list.append(($<HTMLTemplateElement>('[data-coll-empty]')!).content.cloneNode(true));
-        return;
-      }
-      for (const c of data!) {
-        const li = document.createElement('li');
-        li.className = 'coll-card';
-        const a = document.createElement('a');
-        a.className = 'coll-card__link';
-        a.href = sitePath(`collection/?c=${encodeURIComponent(c.id)}`);
-
-        const cover = document.createElement('span');
-        cover.className = 'coll-card__cover';
-        cover.setAttribute('aria-hidden', 'true');
-        const shots = c.tool_ids.filter((id) => thumbs[id]).slice(0, 3);
-        cover.dataset.count = String(shots.length);
-        for (const id of shots) {
-          const img = document.createElement('img');
-          img.src = thumbs[id][0];
-          img.alt = '';
-          img.loading = 'lazy';
-          img.decoding = 'async';
-          cover.append(img);
-        }
-
-        const name = document.createElement('span');
-        name.className = 'coll-card__name';
-        name.textContent = c.title;
-        const meta = document.createElement('span');
-        meta.className = 't-meta';
-        meta.textContent = `${pluralOf(c.tool_ids.length)} · ${c.is_public ? msg.pub : msg.priv}`;
-        a.append(cover, name, meta);
-
-        const del = document.createElement('button');
-        del.className = 'btn btn--sm btn--ghost coll-card__del';
-        del.type = 'button';
-        del.textContent = msg.del;
-        del.setAttribute('aria-label', fill(msg.delLabel, { title: c.title }));
-        del.addEventListener('click', async () => {
-          // a native confirm: keyboard and screen-reader friendly, and the name says what goes
-          if (!confirm(fill(msg.delConfirm, { title: c.title }))) return;
-          notice.textContent = '';
-          try {
-            if (preview) fakeColls = fakeColls.filter((x) => x.id !== c.id);
-            else {
-              const { error } = await (await sb()).from('collections').delete().eq('id', c.id);
-              if (error) throw error;
-            }
-          } catch {
-            notice.textContent = fill(msg.delFailed, { title: c.title });
-            return;
-          }
-          renderCollections(uid);
-        });
-        li.append(a, del);
-        list.append(li);
-      }
-      list.append(($<HTMLTemplateElement>('[data-coll-new]')!).content.cloneNode(true));
-      return n;
-    };
-
     const paintWho = (p: Profile & { display_name?: string | null; created_at?: string }) => {
       const name = p.display_name?.trim() || '';
       const nameEl = $('[data-who-name]')!;
@@ -765,10 +638,6 @@ const googleIcon = '<svg viewBox="0 0 24 24" aria-hidden="true" width="18" heigh
           notice.textContent = msg.newsletterFailed;
         });
       };
-
-      renderCollections(profile.id).then((n) => {
-        $('[data-coll-limit]')!.textContent = pro || n === undefined ? '' : fill(msg.limit, { n, max: msg.freeMax });
-      });
     };
 
     $('[data-signout]')!.addEventListener('click', async () => {
