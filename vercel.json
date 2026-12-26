@@ -1,10 +1,13 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "astro",
-  "buildCommand": "node scripts/popular.mjs && npm run build && npm run check:seo",
+  "buildCommand": "npm run build && npm run check:seo",
   "outputDirectory": "dist",
   "trailingSlash": true,
   "redirects": [
+    { "source": "/popular/", "destination": "/", "permanent": true },
+    { "source": "/ru/popular/", "destination": "/ru/", "permanent": true },
+    { "source": "/en/popular/", "destination": "/", "permanent": true },
     {
       "source": "/(.*)",
       "has": [{ "type": "host", "value": "www.atlas.ehroz.pro" }],

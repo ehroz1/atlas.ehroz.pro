@@ -307,7 +307,6 @@ export const en = {
 
   'nav.search': 'Search',
   'nav.tags': 'Tags',
-  'nav.popular': 'Popular',
   'nav.support': 'Help',
   'nav.privacy': 'Privacy',
   'nav.cookies': 'Cookies',
@@ -334,18 +333,6 @@ export const en = {
   'tags.n.many': '{count} tags',
   'tags.n.other': '{count} tags',
 
-  'popular.title': 'Popular sites in {brand}',
-  'popular.description': 'The sites people open most in {brand}, by page views over the last 30 days. Updated every day.',
-  'popular.h1': 'Popular',
-  'popular.lead': 'Sites whose pages were opened most over the last {days} days. Updated {date}.',
-  'popular.leadEmpty': 'Sites whose pages are opened most over the last 30 days.',
-  'popular.empty.title': 'Not enough visits counted yet',
-  'popular.empty.body': 'The list appears once the counter has a few days of data. Meanwhile, here are the sites we feature.',
-  'popular.views.one': '{count} view',
-  'popular.views.few': '{count} views',
-  'popular.views.many': '{count} views',
-  'popular.views.other': '{count} views',
-  'popular.rank': 'Place {rank}',
 
   'support.title': 'Help and support for {brand}',
   'support.description': 'Answers to common questions about {brand}: search, saving sites, suggesting one, broken links. And how to help the project.',

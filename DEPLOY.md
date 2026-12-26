@@ -33,11 +33,10 @@
 
 ## Переезд на Vercel (пошагово)
 
-Дефолтная ветка репозитория `ehroz1/atlas.ehroz.pro` уже переключена на `main`, а `vercel.json` полностью настроен (включая `buildCommand: "node scripts/popular.mjs && npm run build && npm run check:seo"`, 301-редиректы удалённых карточек, CORS для `/api/v1/*`, `X-Robots-Tag` для технических страниц и заголовки безопасности). Для автоматического обновления скриншотов новых сайтов и `popular.json` добавлен воркфлоу `.github/workflows/catalog-sync.yml`, который коммитит обновления в `main` и триггерит деплой на Vercel.
+Дефолтная ветка репозитория `ehroz1/atlas.ehroz.pro` уже переключена на `main`, а `vercel.json` полностью настроен (включая `buildCommand: "npm run build && npm run check:seo"`, 301-редиректы удалённых карточек, CORS для `/api/v1/*`, `X-Robots-Tag` для технических страниц и заголовки безопасности). Для автоматического обновления скриншотов новых сайтов добавлен воркфлоу `.github/workflows/catalog-sync.yml`, который коммитит обновления в `main` и триггерит деплой на Vercel.
 
 1. vercel.com → **Add New… → Project** → импортировать `ehroz1/atlas.ehroz.pro` (ветка `main`).
    Framework определится как Astro, все настройки подтянутся из `vercel.json`.
-   По желанию в **Environment Variables** можно добавить `GOATCOUNTER_TOKEN` (чтобы `node scripts/popular.mjs` обновлял статистику прямо во время сборки на Vercel).
 2. Project → **Settings → Domains** → добавить `atlas.ehroz.pro` и `www.atlas.ehroz.pro`
    (www — с 301-редиректом на основной `atlas.ehroz.pro`).
 3. У регистратора домена `ehroz.pro` поменять DNS-запись:
@@ -81,12 +80,6 @@ https://www.bing.com/webmasters → **Import your sites from GSC** → выбр�
 ## Google Analytics 4 и Яндекс Метрика
 
 Счётчики уже подключены в `src/analytics.config.ts` (`ga4: 'G-VMHW04TWE8'`, `metrika: '114501614'`) и загружаются строго после согласия пользователя в баннере cookies.
-
-## Счётчик посещений GoatCounter (страница «Популярное»)
-
-Считает просмотры без cookies (`goatcounter: 'atlas-ehroz'`). Из его данных собирается `/popular/`:
-при каждом деплое на Vercel (`buildCommand`), а также раз в сутки через `.github/workflows/catalog-sync.yml`
-скрипт `scripts/popular.mjs` забирает просмотры за 30 дней в `src/data/popular.json`.
 
 ## События: ключевые в GA4 и цели в Метрике
 

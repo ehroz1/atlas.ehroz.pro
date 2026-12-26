@@ -307,7 +307,6 @@ export const ru: Record<UIKey, string> = {
 
   'nav.search': 'Поиск',
   'nav.tags': 'Теги',
-  'nav.popular': 'Популярное',
   'nav.support': 'Помощь',
   'nav.privacy': 'Конфиденциальность',
   'nav.cookies': 'Cookies',
@@ -334,18 +333,6 @@ export const ru: Record<UIKey, string> = {
   'tags.n.many': '{count} тегов',
   'tags.n.other': '{count} тега',
 
-  'popular.title': 'Популярные сайты {brand}',
-  'popular.description': 'Сайты, которые чаще всего открывают в {brand}, по просмотрам страниц за последние 30 дней. Обновляется каждый день.',
-  'popular.h1': 'Популярное',
-  'popular.lead': 'Сайты, чьи страницы открывали чаще всего за последние {days} дней. Обновлено {date}.',
-  'popular.leadEmpty': 'Сайты, чьи страницы открывают чаще всего за последние 30 дней.',
-  'popular.empty.title': 'Посещений пока посчитано мало',
-  'popular.empty.body': 'Список появится, когда у счётчика накопится несколько дней данных. А пока — сайты, которые мы отмечаем особо.',
-  'popular.views.one': '{count} просмотр',
-  'popular.views.few': '{count} просмотра',
-  'popular.views.many': '{count} просмотров',
-  'popular.views.other': '{count} просмотра',
-  'popular.rank': '{rank} место',
 
   'support.title': 'Помощь и поддержка {brand}',
   'support.description': 'Ответы на частые вопросы о {brand}: поиск, закладки, как предложить сайт, нерабочие ссылки. И как помочь проекту.',

@@ -13,12 +13,11 @@ export const AUTHOR_SLUG = 'ehroz';
 import { alternativesOf } from '~/lib/related';
 import { tagCounts } from '~/lib/tags';
 import { getArticles, type Article } from '~/lib/articles';
-import { getPopular } from '~/lib/popular';
 import { privacy, cookies, disclaimer, editorial, supportFaq, type Section } from '~/lib/texts';
 
 export type PageKind =
   | 'home' | 'categories' | 'category' | 'tool' | 'alternatives' | 'badge' | 'for-makers' | 'about' | 'editorial' | 'contact' | 'submit' | 'wall' | 'newsletter' | 'pro' | 'api'
-  | 'search' | 'tags' | 'popular' | 'support' | 'privacy' | 'cookies' | 'disclaimer'
+  | 'search' | 'tags' | 'support' | 'privacy' | 'cookies' | 'disclaimer'
   | 'blog' | 'article' | 'author';
 
 export interface PageEntry {
@@ -229,23 +228,6 @@ async function build(): Promise<PageEntry[]> {
     heading: per((l) => T[l]('tags.h1')),
     text: per(() => tags.map((x) => `${x.tag} (${x.count})`).join(', ')),
     og: per((l) => `og/${l}/tags`),
-  });
-
-  const popular = getPopular(tools);
-  pages.push({
-    key: 'popular',
-    kind: 'popular',
-    path: '/popular/',
-    updated: popular.updated ?? new Date(PAGE_UPDATED.search),
-    title: per((l) => fitTitle(T[l]('popular.title'))),
-    description: per((l) => fitDescription(T[l]('popular.description'))),
-    heading: per((l) => T[l]('popular.h1')),
-    text: per((l) =>
-      popular.ranked.length
-        ? popular.ranked.map((x, i) => `${i + 1}. ${x.tool.data.name}: ${loc(x.tool.data.summary, l)}`).join('\n')
-        : T[l]('popular.leadEmpty'),
-    ),
-    og: per((l) => `og/${l}/popular`),
   });
 
   simple('support', 'support.h1', (l) => supportFaq(l).map((f) => `${f.q}\n${f.a}`).join('\n\n'));

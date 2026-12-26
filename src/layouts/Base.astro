@@ -13,7 +13,6 @@ import Header from '~/components/Header.astro';
 import Footer from '~/components/Footer.astro';
 import Breadcrumbs from '~/components/Breadcrumbs.astro';
 import Analytics from '~/components/Analytics.astro';
-import Counter from '~/components/Counter.astro';
 import SignInPrompt from '~/components/SignInPrompt.astro';
 import DevMessage from '~/components/DevMessage.astro';
 import { useTranslations, defaultLang, langs, type Lang } from '~/i18n';
@@ -466,6 +465,5 @@ const jsonLd =
     <Analytics lang={lang} />
     {/* accounts, member counter, prefs sync — only when the backend is configured */}
     <script>import '~/scripts/site';</script>
-    <Counter />
   </body>
 </html>

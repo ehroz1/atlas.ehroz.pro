@@ -27,7 +27,6 @@ export interface Section {
 }
 
 const has = {
-  goat: !!analytics.goatcounter,
   ga4: !!analytics.ga4,
   metrika: !!analytics.metrika,
   /** Supabase: accounts, comments, submissions, newsletter */
@@ -123,7 +122,6 @@ export function privacy(lang: Lang): Section[] {
       {
         h: 'Счётчики посещений',
         p: [
-          ...(has.goat ? ['GoatCounter считает просмотры страниц (по ним собрана страница «Популярное»). Он не ставит cookies и не хранит IP-адреса. Ему уходят адрес и заголовок страницы, адрес, с которого вы пришли, размер экрана, а также браузер, система и страна, которые он определяет по запросу.'] : []),
           counters
             ? `${counters} загружаются только после того, как вы нажмёте «Разрешить» в плашке внизу экрана. Они ставят cookies и собирают данные о посещении по своим правилам. Если вы отказались, ничего не загружается. Передумать можно в любой момент: кнопка «Настройки cookies» на странице «Cookies».`
             : 'Google Analytics и Яндекс Метрика сейчас не подключены.',
@@ -198,7 +196,6 @@ export function privacy(lang: Lang): Section[] {
     {
       h: 'Visit counters',
       p: [
-        ...(has.goat ? ['GoatCounter counts page views (the Popular page is built from them). It sets no cookies and does not store IP addresses. It receives the page address and title, the page you came from, your screen size, and the browser, system and country it reads from the request.'] : []),
         counters
           ? `${counters} load only after you press “Allow” in the banner at the bottom of the screen. They set cookies and collect visit data under their own policies. If you decline, nothing loads. You can change your mind any time with the “Cookie settings” button on the Cookies page.`
           : 'Google Analytics and Yandex Metrica are not connected right now.',
@@ -240,9 +237,6 @@ export function cookies(lang: Lang): Section[] {
         p: ['Чтобы помнить ваши закладки и язык, сайт пользуется localStorage — хранилищем в вашем браузере. В отличие от cookies, оно не уходит на сервер с каждым запросом. Вот всё, что там лежит:'],
         rows: storage('ru'),
       },
-      ...(has.goat
-        ? [{ h: 'Счётчик посещений', p: ['GoatCounter считает посещения без cookies и без localStorage. Подробнее — в политике конфиденциальности.'] }]
-        : []),
       ...(counters
         ? [
             {
@@ -273,9 +267,6 @@ export function cookies(lang: Lang): Section[] {
       p: ['To remember your bookmarks and language, the site uses localStorage, a store inside your browser. Unlike cookies, it is not sent to a server with every request. Here is everything in it:'],
       rows: storage('en'),
     },
-    ...(has.goat
-      ? [{ h: 'Visit counter', p: ['GoatCounter counts visits with no cookies and no localStorage. More in the privacy policy.'] }]
-      : []),
     ...(counters
       ? [
           {

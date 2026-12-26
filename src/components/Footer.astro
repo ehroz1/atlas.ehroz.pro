@@ -26,7 +26,7 @@ const legal = [
 ] as const;
 // link columns
 const groups = [
-  { title: t('footer.catalog'), links: [['/', t('nav.sites')], ['/search', t('nav.search')], ['/popular', t('nav.popular')], ['/categories', t('nav.categories')], ['/tags', t('nav.tags')], ...(articles.length ? [['/blog', t('nav.blog')]] : []), ['/wall', t('nav.wall')]] },
+  { title: t('footer.catalog'), links: [['/', t('nav.sites')], ['/search', t('nav.search')], ['/categories', t('nav.categories')], ['/tags', t('nav.tags')], ...(articles.length ? [['/blog', t('nav.blog')]] : []), ['/wall', t('nav.wall')]] },
   { title: t('footer.project'), links: [['/about', t('nav.about')], ['/editorial', t('nav.editorial')], ['/for-makers', t('nav.makers')], ['/badge', t('nav.badge')], ['/pro', t('nav.pro')], ['/api', t('nav.api')], ['/contact', t('nav.contact')]] },
   { title: t('footer.more'), links: [['/submit', t('nav.submit')], ['/collection', t('nav.collection')], ['/newsletter', t('nav.newsletter')], ['/support', t('nav.support')]] },
 ] as const;

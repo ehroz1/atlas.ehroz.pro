@@ -15,7 +15,7 @@ const esc = (s: string) =>
 export const SITEMAP_GROUPS: Record<'pages' | 'categories' | 'tools' | 'articles', Set<PageKind>> = {
   pages: new Set<PageKind>([
     'home', 'about', 'editorial', 'contact', 'submit', 'wall', 'badge', 'for-makers',
-    'newsletter', 'pro', 'api', 'search', 'tags', 'popular', 'support',
+    'newsletter', 'pro', 'api', 'search', 'tags', 'support',
     'privacy', 'cookies', 'disclaimer', 'author',
   ]),
   categories: new Set<PageKind>(['categories', 'category']),

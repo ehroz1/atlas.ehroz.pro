@@ -112,7 +112,6 @@ const PAGE_TYPE: Record<PageEntry['kind'], string> = {
   api: 'WebPage',
   search: 'SearchResultsPage',
   tags: 'CollectionPage',
-  popular: 'CollectionPage',
   support: 'FAQPage',
   privacy: 'WebPage',
   cookies: 'WebPage',

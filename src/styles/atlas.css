@@ -1886,7 +1886,6 @@ html.is-wall, html.is-wall body { overflow: hidden; height: 100%; overscroll-beh
 .keys td:first-child { color: var(--c-text); font-family: var(--font-mono); font-size: var(--fs-13); }
 @media (max-width: 40rem) { .keys td:first-child { white-space: normal; overflow-wrap: anywhere; } }
 
-.card__rank { margin-top: 2px; font-size: var(--fs-13); color: var(--c-text-3); }
 
 
 /* 16. FORMS ---------------------------------------------------------------- */
