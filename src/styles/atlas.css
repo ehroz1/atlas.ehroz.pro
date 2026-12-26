@@ -2306,7 +2306,7 @@ fieldset.field { border: 0; padding: 0; margin: 0; min-width: 0; }
 /* three real counts in a row, hairlines between */
 .acc-stats {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   margin: 0;
   border-block: var(--border);
 }
